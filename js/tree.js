@@ -52,7 +52,7 @@ export const NODES = [
   { id: 'w3', b: 'wind', n: 'ก้าวไกล', m: { speed: .06 }, link: 'w2' },
   { id: 'w3b', b: 'wind', n: 'นักเก็บเกี่ยว', m: { xp: .06 }, link: 'w2' },
   { id: 'w3c', b: 'wind', n: 'ครูพเนจร', m: { xp: .08 }, link: 'w3b' },
-  { id: 'w4', b: 'wind', n: 'ลมส่ง', m: { speed: .05, area: .04 }, link: 'w3' },
+  { id: 'w4', b: 'wind', n: 'ลมส่ง', m: { speed: .05, xp: .05 }, link: 'w3' },
   { id: 'w5', b: 'wind', n: 'คลื่นกว้าง', m: { area: .10 }, link: 'w4' },
   { id: 'wK', b: 'wind', key: true, n: 'เงาลมพัด', m: { speed: .20, area: .15 }, link: 'w5' },
 ];
