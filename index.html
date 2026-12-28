@@ -20,14 +20,21 @@
   <nav id="pick" aria-label="เลือกตัวละคร"></nav>
   <article id="card"></article>
   <div id="tiers" role="group" aria-label="ระดับตีบวก"></div>
-  <button id="go" class="main">เข้าเมือง <kbd>Enter</kbd></button>
+  <div id="start"><button id="hunt" class="main">ออกล่า <kbd>G</kbd></button><button id="go">เข้าเมือง <kbd>Enter</kbd></button></div>
   <p class="hint keys"><kbd>A</kbd><kbd>D</kbd> เปลี่ยนตัว <kbd>W</kbd><kbd>S</kbd> ตีบวก <kbd>Q</kbd><kbd>E</kbd> หมุน <kbd>H</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> <kbd>Y</kbd><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd> ลองสกิล</p>
 </section>
 
 <section id="hud" class="ui">
   <div id="where"><b id="placeName">ป้อมอาร์เซีย</b><span id="placeInfo"></span></div>
-  <div id="menu"><button id="bHero">ตัวละคร <kbd>C</kbd></button><button id="bTour">ชมเมือง <kbd>T</kbd></button></div>
+  <div id="menu"><button id="bHero">ตัวละคร <kbd>C</kbd></button><button id="bTour">ชมเมือง <kbd>T</kbd></button><button id="bBag">ของ <kbd>B</kbd></button><button id="bField">ออกล่า <kbd>G</kbd></button></div>
   <canvas id="map" width="300" height="300" aria-label="แผนที่เมือง"></canvas>
+  <div id="tally"><p><span>พลัง</span><b id="might">100</b></p><p><span>ฆ่าแล้ว</span><b id="kills">0</b></p><p><span>ทอง</span><b id="gold">0</b></p></div>
+  <div id="feed" role="status"></div>
+  <div id="rift"><span id="riftT"></span><div><i id="riftBar"></i></div></div>
+  <div id="boss"><b>ราชาสนิม</b><div><i id="bossBar"></i></div></div>
+  <p id="streak"><b id="streakN">0</b><span>ฆ่าต่อเนื่อง</span></p>
+  <aside id="bag"></aside>
+  <div id="xp"><b id="lv">ระดับ 1</b><div><i id="xpBar"></i></div></div>
   <div id="orbs"><canvas id="orbs2d" width="360" height="190"></canvas><div class="v"><span id="hpT">100</span><span id="mpT">100</span></div></div>
   <div id="deck"></div>
   <p id="moveHint" class="hint keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> เดิน <kbd>Space</kbd> กลิ้ง <kbd>F</kbd> คุย <kbd>Q</kbd><kbd>E</kbd> หมุนกล้อง</p>
@@ -37,6 +44,8 @@
 
 <section id="tour" class="ui"><div><b id="tourNo"></b><h2 id="tourName"></h2><p id="tourText"></p></div><nav><button id="tPrev">ก่อนหน้า</button><button id="tNext">ถัดไป</button><button id="tEnd" class="main">ลงไปเดิน</button></nav></section>
 <div id="talk" class="ui" role="status"><b></b><span></span><p></p></div>
+<div id="hurt" aria-hidden="true"></div>
+<div id="down" class="ui" role="alertdialog" aria-label="ล้มลงแล้ว"><h2>ล้มลงแล้ว</h2><p>ของและระดับอยู่ครบ</p><nav><button id="dRise" class="main">ลุกที่ทางเข้า <kbd>Enter</kbd></button><button id="dTown">กลับเมือง</button></nav></div>
 <div id="note" role="status"></div>
 <script>addEventListener('error', e => { if (e.target.tagName === 'SCRIPT' || e.message) { const t = document.getElementById('loadText'); if (document.body.classList.contains('loading')) t.textContent = 'โหลดเกมไม่สำเร็จ ลองรีเฟรชหน้านี้อีกครั้ง'; } }, true);</script>
 <script type="module" src="js/main.js"></script>

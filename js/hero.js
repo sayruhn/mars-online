@@ -26,9 +26,10 @@ const CFG = {
       rise: { T: .62, hit: .56, k: [[0], [.28, { L: [.05, .78, .60], l: [-.05, .60, -.80], R: [-.45, .55, .50], t: [-.25, -.80, 0], y: .10 }], [.54, { L: [.05, .80, .60], l: [-.05, .60, -.80], R: [.0, .20, .05], t: [-.30, -.95, 0], y: .24 }], [.62, { L: [.05, .80, .60], l: [-.05, .60, -.80], R: [.35, .0, -.25], t: [-.30, -.95, 0], y: .24 }], [.82, { L: [.05, .70, .65], l: [-.05, .68, -.70], R: [.35, .0, -.25], t: [-.2, -.85, 0], y: .10 }], [1]] },
       spin: { T: .66, hit: .38, k: [[0], [.2, { L: [.90, .05, .35], l: [0, 1, .1], R: [.80, .10, .30], y: .20 }], [.75, { L: [.95, .05, .20], l: [0, 1, .1], R: [.90, .10, .10], y: .26, spin: 2 }], [1, { spin: 2 }]] },
       cast: { T: .70, hit: .48, k: [[0], [.42, { L: [.20, .95, .20], l: [-.75, .60, .10], R: [.62, .60, .40], t: [-.16, 0, 0], y: .30 }], [.66, { L: [.25, .90, .25], l: [-.75, .60, .10], R: [.75, .25, .45], t: [-.10, 0, 0], y: .30 }], [1]] },
-      charge: { T: .38, hit: .1, legs: 'sprint', k: [[0], [.2, { L: [.50, -.35, -.55], l: [.05, .25, -.95], R: [.30, -.20, .75], t: [.25, 0, 0], lean: .36 }], [.8, { L: [.50, -.35, -.55], l: [.05, .25, -.95], R: [.30, -.20, .75], t: [.25, 0, 0], lean: .36 }], [1]] } } },
+      charge: { T: .38, hit: .1, legs: 'sprint', k: [[0], [.2, { L: [.50, -.35, -.55], l: [.05, .25, -.95], R: [.30, -.20, .75], t: [.25, 0, 0], lean: .36 }], [.8, { L: [.50, -.35, -.55], l: [.05, .25, -.95], R: [.30, -.20, .75], t: [.25, 0, 0], lean: .36 }], [1]] },
+      dodge: { T: .48, hit: .1, legs: 'jump', k: [[0], [.18, { L: [.72, .10, -.30], l: [.05, .75, -.65], R: [.70, .0, -.35], t: [.22, 0, 0], lean: .34, y: .30 }], [.76, { L: [.80, .05, -.20], l: [.05, .80, -.55], R: [.78, .0, -.25], t: [.22, 0, 0], lean: .34, y: .34, spin: 1 }], [1, { spin: 1 }]] } } },
 };
-const ROLL = { T: .50, hit: .1, roll: 1 }, KEYS = ['R', 'L', 'r', 'l', 't'], NUM = ['y', 'lean', 'spin'];
+const ROLL = { T: .50, hit: .1, roll: 1 }, DIE = { T: 2.2, hit: 0, die: 1 }, KEYS = ['R', 'L', 'r', 'l', 't'], NUM = ['y', 'lean', 'spin'];
 const mix = (a, b, k) => { const o = {}; for (const n of KEYS) { const x = a[n], y = b[n]; if (x || y) o[n] = [0, 1, 2].map(i => lerp((x || y)[i], (y || x)[i], k)); } for (const n of NUM) o[n] = lerp(a[n] || 0, b[n] || 0, k); return o; };
 const ARMS = Object.fromEntries(['clav', 'arm', 'fore', 'hand'].flatMap(n => [[n + '.L', 1], [n + '.R', 1]]));
 
@@ -39,24 +40,24 @@ export class Hero {
   setTier(t) { this.tier = t; }
   show(v) { this.root.visible = v; this.aura.show(v); }
   get busy() { return !!this.act; }
-  play(name) { const a = name === 'roll' ? ROLL : this.cfg.acts[name] || this.cfg.acts.cast; this.act = a; this.at = 0; if (!a.roll) this.aura.flare = Math.max(this.aura.flare, name === 'cast' || name === 'rise' ? 1 : .45); return a.T * a.hit * 1000; }
+  play(name) { const a = name === 'roll' ? ROLL : name === 'die' ? DIE : this.cfg.acts[name] || this.cfg.acts.cast; this.act = a; this.at = 0; if (!a.roll && !a.die) this.aura.flare = Math.max(this.aura.flare, name === 'cast' || name === 'rise' ? 1 : .45); return a.T * a.hit * 1000; }
   update(dt, t, vel) {
     const R = this.rig, c = this.cfg, sp = vel.length(), go = clamp(sp / 3.2); this.run = lerp(this.run, go, 1 - Math.exp(-dt * 11)); this.phase += dt * clamp(sp / c.step, .55, 1.6); const run = this.run, a = this.act; let u = 1, roll = 0;
-    if (a) { this.at += dt / a.T; u = this.at; if (u >= 1) { this.act = null; } }
+    if (a) { this.at += dt / a.T; u = this.at; if (u >= 1) { if (a.die) u = this.at = 1; else this.act = null; } }
     let p = mix(c.idle, c.run, run), hit = 0;
-    if (!this.act) { p.y = Math.sin(t * 1.7) * .004; } else if (a.roll) roll = u; else { const k = a.k; let i = 0; while (i < k.length - 2 && u > k[i + 1][0]) i++; const f = clamp((u - k[i][0]) / (k[i + 1][0] - k[i][0])); p = mix({ ...p, ...k[i][1] }, { ...p, ...k[i + 1][1] }, f * f * (3 - 2 * f)); hit = smooth(0, .15, u) * smooth(1, .8, u); }
+    if (!this.act) { p.y = Math.sin(t * 1.7) * .004; } else if (a.roll || a.die) roll = u; else { const k = a.k; let i = 0; while (i < k.length - 2 && u > k[i + 1][0]) i++; const f = clamp((u - k[i][0]) / (k[i + 1][0] - k[i][0])); p = mix({ ...p, ...k[i][1] }, { ...p, ...k[i + 1][1] }, f * f * (3 - 2 * f)); hit = smooth(0, .15, u) * smooth(1, .8, u); }
     const spin = p.spin; p.spin = 0; this.cur = mix(this.cur, p, 1 - Math.exp(-dt * (a ? 38 : 13))); p = this.cur;
     // legs and back from recorded motion, arms from the table above
-    const act = this.act; R.layer(c.legs, t * .8, 1); if (run > .01) { R.layer('run', this.phase * (R.data.clips.run.T), run); if (sp > 6) R.layer('sprint', this.phase * R.data.clips.sprint.T, run * smooth(6, 7.4, sp)); }
+    const act = this.act, die = act?.die ? smooth(0, .07, u) : 0; R.layer(c.legs, t * .8, 1); if (run > .01) { R.layer('run', this.phase * (R.data.clips.run.T), run); if (sp > 6) R.layer('sprint', this.phase * R.data.clips.sprint.T, run * smooth(6, 7.4, sp)); }
     if (act && !roll) R.layer(act.legs || (run > .4 ? 'run' : 'guard'), act.legs === 'jump' ? .3 : act.legs ? this.phase * 1.2 + t : run > .4 ? this.phase * R.data.clips.run.T : t, hit);
-    if (roll) R.layer('roll', roll * R.data.clips.roll.T, smooth(0, .08, roll) * smooth(1, .86, roll), false); R.apply();
-    const free = roll ? 1 - smooth(0, .1, roll) * smooth(1, .85, roll) : 1, tt = p.t || [0, 0, 0], tw = free / 3; for (const n of ['sp1', 'sp2', 'sp3']) R.turn(n, tt[0] * tw, tt[1] * tw, tt[2] * tw); R.turn('head', -tt[0] * .5 * free, -tt[1] * .85 * free, 0);
+    if (die) R.layer('die', u * R.data.clips.die.T, die, false); else if (roll) R.layer('roll', roll * R.data.clips.roll.T, smooth(0, .08, roll) * smooth(1, .86, roll), false); R.apply();
+    const free = die ? 1 - smooth(0, .12, u) : roll ? 1 - smooth(0, .1, roll) * smooth(1, .85, roll) : 1, tt = p.t || [0, 0, 0], tw = free / 3; for (const n of ['sp1', 'sp2', 'sp3']) R.turn(n, tt[0] * tw, tt[1] * tw, tt[2] * tw); R.turn('head', -tt[0] * .5 * free, -tt[1] * .85 * free, 0);
     if (free > .01) { const sway = run > .2 ? Math.sin(this.phase * Math.PI * 2) * .07 * run : Math.sin(t * 1.7) * .008; R.body.updateWorldMatrix(true, true); R.reach('R', [p.R[0], p.R[1] + Math.abs(sway) * .3, p.R[2] + sway], p.r, free); R.reach('L', [p.L[0], p.L[1] + Math.abs(sway) * .3, p.L[2] - sway], p.l, free); }
     for (const s of c.grip) R.fingers('guard', s); R.pauldrons();
     // wings: open when still, swept back when running, wide on a strike
     const fold = act ? (roll ? .9 : -.22) : lerp(-.12, .62, run); this.fold = lerp(this.fold, fold, 1 - Math.exp(-dt * 6)); const w = t * (act ? 5 : lerp(1.5, 5, run)), am = act ? .16 : lerp(.07, .10, run); for (const [s, g] of [['L', 1], ['R', -1]]) for (let i = 0; i < 3; i++) R.b['wing' + (i + 1) + '.' + s].quaternion.setFromEuler(E.set(0, g * this.fold * [.75, .35, .30][i], g * (Math.sin(w - i * .8) * am * (1 + i * .35) - this.fold * [.10, .22, .18][i])));
     this.root.rotation.y = this.yaw; R.body.rotation.set(p.lean * free, spin * Math.PI * 2, 0, 'YXZ'); R.body.position.y = Math.max(0, p.y) * free; if (p.y < 0) R.b.hips.position.y += p.y * free;
-    const T = this.tier, k = 1 - Math.exp(-dt * 4); this.ref.uRef.value = lerp(this.ref.uRef.value, T.heat + this.boost * .4, k); const g = T.glow + this.boost * .5 + this.aura.flare * .5; this.ref.uGlow.value.setScalar(lerp(this.ref.uGlow.value.x, g, 1 - Math.exp(-dt * 9))); this.aura.k = lerp(this.aura.k, T.aura + this.boost * .6, k); this.root.updateMatrixWorld(true); this.aura.update(dt, act && !roll && u > .28 && u < .8 ? 1 : 0, this.px);
+    const T = this.tier, k = 1 - Math.exp(-dt * 4); this.ref.uRef.value = lerp(this.ref.uRef.value, T.heat + this.boost * .4, k); const g = T.glow + this.boost * .5 + this.aura.flare * .5; this.ref.uGlow.value.setScalar(lerp(this.ref.uGlow.value.x, g, 1 - Math.exp(-dt * 9))); this.aura.k = lerp(this.aura.k, die ? 0 : T.aura + this.boost * .6, k); this.root.updateMatrixWorld(true); this.aura.update(dt, act && !roll && u > .28 && u < .8 ? 1 : 0, this.px);
   }
 }
 const E = new THREE.Euler();

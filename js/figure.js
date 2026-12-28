@@ -6,7 +6,7 @@ import { TIME, clamp, lerp, smooth } from './kit.js';
 const DIR = new URL('../models/tex/', import.meta.url).href, img = async n => { const i = new Image(); i.src = DIR + n + '.webp'; await i.decode(); return i; };
 const pixels = i => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); return x.getImageData(0, 0, i.width, i.height).data; };
 const dataTex = (d, w, h, wrap, aniso = 8) => { const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat); t.wrapS = t.wrapT = wrap; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t; };
-const ART = { relief: { value: null }, metal: { value: null }, leather: { value: null }, cloth: { value: null } };
+export const ART = { relief: { value: null }, metal: { value: null }, leather: { value: null }, cloth: { value: null } };
 let artJob; export const loadArt = () => artJob ||= (async () => {
   const [n, m, p] = await Promise.all(['relief-n', 'relief-m', 'photo'].map(img)), W = n.width, H = n.height / 2, a = pixels(n), b = pixels(m), o = new Uint8Array(W * H * 4);
   // both halves of each picture are stored bottom up: the lower half is the first map
