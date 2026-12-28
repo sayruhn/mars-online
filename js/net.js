@@ -25,8 +25,8 @@ export class Others {
     for (const q of players) {
       if (!q || typeof q !== 'object' || typeof q.id !== 'string') continue; seen.add(q.id); let p = this.m.get(q.id);
       const x = num(q.x), z = num(q.z), yaw = num(q.yaw), cls = CLASSES.some(c => c.id === q.cls) ? q.cls : CLASSES[0].id;
-      if (!p) { p = { id: q.id, name: clean(q.name, 16) || 'นักล่า', cls, job: q.job === 1 ? 1 : 0, level: Math.max(1, Math.floor(num(q.level, 1))), x, z, yaw, tx: x, tz: z, run: 0, act: null, actAt: 0, alive: true, vx: 0, vz: 0, map, hero: null, tag: null, t: 0 }; this.m.set(q.id, p); }
-      p.tx = x; p.tz = z; p.yaw = yaw; p.run = num(q.run); p.alive = q.alive !== false; p.job = q.job === 1 ? 1 : 0; p.level = Math.max(1, Math.floor(num(q.level, p.level))); p.map = map; p.t = 0;
+      if (!p) { p = { id: q.id, name: clean(q.name, 16) || 'นักล่า', cls, job: q.job === 1 ? 1 : 0, level: Math.max(1, Math.floor(num(q.level, 1))), kills: Math.max(0, Math.floor(num(q.kills, 0))), x, z, yaw, tx: x, tz: z, run: 0, act: null, actAt: 0, alive: true, vx: 0, vz: 0, map, hero: null, tag: null, t: 0 }; this.m.set(q.id, p); }
+      p.tx = x; p.tz = z; p.yaw = yaw; p.run = num(q.run); p.alive = q.alive !== false; p.job = q.job === 1 ? 1 : 0; p.level = Math.max(1, Math.floor(num(q.level, p.level))); p.kills = Math.max(0, Math.floor(num(q.kills, p.kills))); p.map = map; p.t = 0;
       const act = typeof q.act === 'string' ? q.act : null; if (act !== p.act) { p.act = act; p.actAt = act ? performance.now() : 0; }
     }
     for (const [id, p] of this.m) if (!seen.has(id)) { this.m.delete(id); this.gone.push(p); }
@@ -65,10 +65,10 @@ export class Net {
 }
 
 // who is where: me first, then everyone on my map by level, then the other maps and the town with how many are there.
-// me and others: { name, cls, job, level, alive, map }; counts: players per field map from the server; names: map id to Thai name; n: everyone online
+// me and others: { name, cls, job, level, kills, alive, map }; counts: players per field map from the server; names: map id to Thai name; n: everyone online
 export function roster(me, others = [], counts = {}, names = {}, n = 1) {
   const role = p => { const c = CLASSES.find(c => c.id === p.cls) || CLASSES[0]; return p.job && c.job2 ? c.job2.role : c.role; };
-  const row = (p, mine) => ({ name: p.name, role: role(p), level: p.level, alive: p.alive !== false, me: mine });
+  const row = (p, mine) => ({ name: p.name, role: role(p), level: p.level, kills: Number.isFinite(p.kills) ? p.kills : 0, alive: p.alive !== false, me: mine });
   const here = [row(me, true), ...others.filter(p => p.map === me.map).sort((a, b) => b.level - a.level).map(p => row(p, false))];
   const away = []; let onFields = 0;
   for (const id in counts) { onFields += counts[id]; if (id !== me.map && counts[id] > 0) away.push({ id, n: names[id] || id, count: counts[id] }); }

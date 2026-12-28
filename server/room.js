@@ -20,13 +20,13 @@ export class Room {
   // the first map's war, for the old single-map callers
   get war() { return this.wars[Object.keys(this.wars)[0]]; }
   join(id, o = {}) {
-    const cls = CLASSES.some(c => c.id === o.cls) ? o.cls : CLASSES[0].id, p = { id, name: clean(o.name, 16) || 'นักล่า', cls, job: o.job === 1 ? 1 : 0, level: Math.floor(num(o.level, 1, 99, 1)), x: 0, z: 0, yaw: 0, run: 0, act: null, alive: true, map: 'town' };
+    const cls = CLASSES.some(c => c.id === o.cls) ? o.cls : CLASSES[0].id, p = { id, name: clean(o.name, 16) || 'นักล่า', cls, job: o.job === 1 ? 1 : 0, level: Math.floor(num(o.level, 1, 99, 1)), kills: Math.floor(num(o.kills, 0, 1e9, 0)), x: 0, z: 0, yaw: 0, run: 0, act: null, alive: true, map: 'town' };
     this.players.set(id, p); this.q.set(id, []); return p;
   }
   leave(id) { this.players.delete(id); this.q.delete(id); }
   move(id, o = {}) {
     const p = this.players.get(id); if (!p) return; if (this.maps.includes(o.map)) p.map = o.map; p.x = num(o.x, -500, 500, p.x); p.z = num(o.z, -500, 500, p.z); p.yaw = num(o.yaw, -10, 10, p.yaw); p.run = num(o.run, 0, 1, p.run);
-    if (typeof o.alive === 'boolean') p.alive = o.alive; p.act = typeof o.act === 'string' ? o.act.slice(0, 12) : null; if (Number.isFinite(o.level)) p.level = Math.floor(num(o.level, 1, 99, p.level)); if (o.job === 0 || o.job === 1) p.job = o.job;
+    if (typeof o.alive === 'boolean') p.alive = o.alive; p.act = typeof o.act === 'string' ? o.act.slice(0, 12) : null; if (Number.isFinite(o.level)) p.level = Math.floor(num(o.level, 1, 99, p.level)); if (o.job === 0 || o.job === 1) p.job = o.job; if (Number.isFinite(o.kills)) p.kills = Math.floor(num(o.kills, 0, 1e9, p.kills));
   }
   // a skill of this player touched the ground here: the server decides what it hit, on the map they stand in
   hit(id, o = {}) {
@@ -46,16 +46,18 @@ export class Room {
       const here = [...this.players.values()].filter(p => p.map === id), ev = this.wars[id].tick(dt, here.map(p => ({ id: p.id, x: p.x, z: p.z, alive: p.alive })));
       for (const e of ev) {
         const o = e.type === 'die' ? { type: 'die', id: e.m.id } : e.type === 'bite' ? { type: 'bite', dmg: e.dmg, id: e.m.id, who: e.who } : e.type === 'slam' ? { type: 'slam', x: e.x, z: e.z, r: e.r, id: e.m.id } : e.type === 'phase' ? { type: 'phase', n: e.n, id: e.m.id } : e.type === 'xp' ? { type: 'xp', xp: e.xp, who: e.who } : e.type === 'take' ? { type: 'take', d: e.d, who: e.who } : e.type === 'warn' ? { type: 'warn', x: e.x, z: e.z, r: e.r, T: e.T } : e.type === 'rift' ? { type: 'rift', x: e.x, z: e.z, r: e.r } : e.type === 'sig' ? { type: 'sig', id: e.m.id } : e.type === 'sigdie' ? { type: 'sigdie', id: e.m.id } : null;
-        if (!o) continue; if (o.who !== undefined) { this.q.get(o.who)?.push(o); if (o.type === 'xp') this.share(o, id, here); continue; } for (const p of here) this.q.get(p.id)?.push(o);
+        if (!o) continue; if (o.who !== undefined) { this.q.get(o.who)?.push(o); if (o.type === 'xp') this.share(o, id, here); else if (o.type === 'take') this.callOut(o, here); continue; } for (const p of here) this.q.get(p.id)?.push(o);
       }
     }
   }
   // a kill's experience is shared with the live friends standing within SHARE_R of the striker on the same map
+  // a rare piece of gear (rank 2 up) someone picks up is called out to everyone else on that map
+  callOut(o, here) { const d = o.d, t = this.players.get(o.who); if (!t || !d || d.kind !== 'gear' || !(d.rank >= 2)) return; const call = { type: 'loot', who: t.name, n: d.n, rank: d.rank }; for (const p of here) if (p.id !== o.who) this.q.get(p.id)?.push(call); }
   share(o, map, here) { const s = this.players.get(o.who); if (!s || s.map !== map) return; const n = Math.round(o.xp * SHARE); if (n < 1) return; for (const p of here) if (p.id !== o.who && p.alive && Math.hypot(p.x - s.x, p.z - s.z) <= SHARE_R) this.q.get(p.id)?.push({ type: 'xp', xp: n, who: p.id, share: true, by: s.name }); }
   // what one player needs to draw the next moment: the others in the same place, the monsters and drops near them, and what happened to them
   snapshot(id) {
     const me = this.players.get(id); if (!me) return null; const s = { t: r2(this.time), map: me.map, p: [], ev: this.q.get(id).splice(0) };
-    for (const p of this.players.values()) if (p !== me && p.map === me.map) s.p.push({ id: p.id, name: p.name, cls: p.cls, job: p.job, level: p.level, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), run: r2(p.run), act: p.act, alive: p.alive });
+    for (const p of this.players.values()) if (p !== me && p.map === me.map) s.p.push({ id: p.id, name: p.name, cls: p.cls, job: p.job, level: p.level, kills: p.kills, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), run: r2(p.run), act: p.act, alive: p.alive });
     const W = this.wars[me.map];
     if (W) {
       s.m = []; s.d = []; for (const m of W.mobs) { if (Math.abs(m.x - me.x) > NEAR || Math.abs(m.z - me.z) > NEAR) continue; s.m.push([m.id, m.kind, r2(m.x), r2(m.z), r2(m.yaw), Math.ceil(m.hp), Math.ceil(m.max), m.st, m.awake ? 1 : 0, m.chief ? 1 : 0, r2(m.size), r2(m.t), m.sig ? 1 : 0]); }

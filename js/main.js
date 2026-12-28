@@ -149,12 +149,13 @@ const drawRole = () => $('heroRole').textContent = CH().role() + ' · ' + CH().e
   function company(dt, t, h) {
     if (!net.on && !others.list().length) return; farewell(); others.follow(dt); const vis = live();
     for (const p of others.list()) { if (!p.hero) { dress(p); continue; } const H = p.hero; H.show(vis); if (!vis) continue; H.root.position.set(p.x, mode === 'field' ? ground(p.x, p.z) + .03 : .1, p.z); H.yaw = p.yaw; H.px = h.px; if (p.act && p.actAt !== p.played) { p.played = p.actAt; H.play(p.act.split('#')[0]); } if (!p.alive && !p.down) { p.down = true; H.play('die'); } else if (p.alive && p.down) { p.down = false; H.act = null; } H.update(dt, t, V(p.vx, 0, p.vz)); if (p.tag) { if (p.tagLv !== p.level) { p.tagLv = p.level; p.tag.innerHTML = `<b>${p.name}</b>ระดับ ${p.level}`; } if (Math.hypot(p.x - pos.x, p.z - pos.z) < 40) project(p.tag, p.x, 2.3, p.z); else p.tag.style.display = 'none'; } }
-    if (!net.on) return; net.me({ map: vis ? (mode === 'field' ? farm.id : 'town') : 'away', x: pos.x, z: pos.z, yaw: h.yaw, run: h.run, act: h.actName, alive: !dead, level: heroLevel(), job: CH().job });
+    if (!net.on) return; net.me({ map: vis ? (mode === 'field' ? farm.id : 'town') : 'away', x: pos.x, z: pos.z, yaw: h.yaw, run: h.run, act: h.actName, alive: !dead, level: heroLevel(), job: CH().job, kills: farm ? farm.war.kills : CH().kills });
     if (mode !== 'field') for (const e of net.take()) if (e.type === 'cast' || e.type === 'say') FEEL[e.type]?.(e); if ((pingT -= dt) < 0) { pingT = 4; net.pingNow(); showOnline(); }
   }
   const openChat = () => { chat.classList.add('show'); chat.focus(); };
   function chatKey(e) { if (e.code === 'Enter') { const v = chat.value.trim(); if (v && net.on) net.say(v); chat.value = ''; chat.classList.remove('show'); chat.blur(); $('view').focus({ preventScroll: true }); } else if (e.code === 'Escape') { chat.value = ''; chat.classList.remove('show'); chat.blur(); } e.stopPropagation(); }
   { const nm = $('name'); nm.value = store.get('mars.name') || ''; nm.onchange = () => { store.set('mars.name', nm.value.trim().slice(0, 16)); if (net.on) reconnect(); }; }
+  FEEL.loot = e => { feed(`${e.who} ได้ ${e.n}`, RANKS[e.rank]?.col || '#ffd060'); sound.play('loot', .2); };
   FEEL.cast = e => { const p = others.get(e.id); if (!p || !live()) return; const cls = CLASSES.find(c => c.id === p.cls) || CLASSES[0], s = (p.job && cls.job2 ? [...cls.skills, ...cls.job2.skills] : cls.skills)[e.n]; if (!s) return; const yaw = Number.isFinite(e.yaw) ? e.yaw : p.yaw, o = V(p.x, 0, p.z), far = Math.hypot(e.x - p.x, e.z - p.z) > .6; fx.cast(s, { pos: () => o.clone(), yaw, col: cls.col, cls: cls.id, target: d => far ? V(e.x, 0, e.z) : o.clone().addScaledVector(V(Math.sin(yaw), 0, Math.cos(yaw)), d), boost: () => {}, floor: mode === 'field' ? ground : null, pull: null, hit: () => false }); if (Math.hypot(p.x - pos.x, p.z - pos.z) < 34) sound.play(SFX[s.fx] || 'cast', p); };
   FEEL.say = e => feed(`${e.name}: ${e.text}`, e.id === net.id ? '#f2ead9' : '#9fd3ff');
 
@@ -176,10 +177,10 @@ const drawRole = () => $('heroRole').textContent = CH().role() + ' · ' + CH().e
   function toggleSkills() { if (mode === 'heroes') return; const on = body.classList.toggle('show-skills'); if (on) drawSkills(); sound.play('bag'); }
   function toggleWho() { if (mode === 'heroes') return; const on = body.classList.toggle('show-who'); if (on) { body.classList.remove('show-skills', 'show-bag', 'show-maps', 'show-tree'); drawWho(); } sound.play('bag'); }
   function drawWho() {
-    const myMap = mode === 'field' && farm ? farm.id : 'town', me = { name: net.hello?.name || store.get('mars.name') || 'คุณ', cls: C().id, job: CH().job, level: heroLevel(), alive: !dead, map: myMap };
+    const myMap = mode === 'field' && farm ? farm.id : 'town', me = { name: net.hello?.name || store.get('mars.name') || 'คุณ', cls: C().id, job: CH().job, level: heroLevel(), kills: farm ? farm.war.kills : CH().kills, alive: !dead, map: myMap };
     const r = roster(me, net.on ? others.list() : [], net.on ? net.counts : {}, Object.fromEntries(MAPS.map(m => [m.id, m.n])), net.on ? net.n : 1), esc = s => String(s).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
     $('whoHead').textContent = net.on ? `ออนไลน์ ${net.n} คน · ${myMap === 'town' ? 'คุณอยู่ในเมือง' : 'คุณอยู่ที่' + (MAP_OF[myMap]?.n || '')}` : 'เล่นคนเดียว ยังไม่ได้ต่อเซิร์ฟเวอร์';
-    $('whoHere').innerHTML = r.here.map(p => `<li class="${p.me ? 'me' : ''}${p.alive ? '' : ' down'}"><b>${esc(p.name)}</b><span>${esc(p.role)}</span><i>ระดับ ${p.level}</i>${p.me ? '<em>คุณ</em>' : p.alive ? '' : '<em>ล้มอยู่</em>'}</li>`).join('');
+    $('whoHere').innerHTML = r.here.map(p => `<li class="${p.me ? 'me' : ''}${p.alive ? '' : ' down'}"><b>${esc(p.name)}</b><span>${esc(p.role)}</span><i>ระดับ ${p.level}</i><i class="k">ฆ่า ${p.kills.toLocaleString('en')}</i>${p.me ? '<em>คุณ</em>' : p.alive ? '' : '<em>ล้มอยู่</em>'}</li>`).join('');
     $('whoAway').innerHTML = r.away.length ? r.away.map(a => `<li><b>${esc(a.n)}</b><i>${a.count} คน</i></li>`).join('') : '<li class="none">ไม่มีใครในแผนที่อื่น</li>';
   }
   function toggleTree() { if (mode === 'heroes') return; const on = body.classList.toggle('show-tree'); if (on) { body.classList.remove('show-skills', 'show-bag', 'show-maps'); drawTree(); } sound.play('bag'); }
