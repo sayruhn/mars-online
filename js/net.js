@@ -45,7 +45,7 @@ export class Net {
     ws.onopen = () => { this.tries = 0; ws.send(JSON.stringify({ t: 'hi', ...hello })); };
     // a socket that was replaced by a newer one says nothing more
     ws.onmessage = e => { if (this.ws !== ws) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (!m || typeof m !== 'object') return;
-      if (m.t === 'ok') { this.id = m.id; this.on = true; this.n = m.n || 1; this.state = 'on'; this.onState?.(this.state); this.at = performance.now(); return; }
+      if (m.t === 'ok') { this.id = m.id; this.name = m.name || this.name; this.on = true; this.n = m.n || 1; this.state = 'on'; this.onState?.(this.state); this.at = performance.now(); return; }
       if (m.t === 'snap') { this.snap = m; this.n = m.n || this.n; if (m.c && typeof m.c === 'object') this.counts = m.c; if (m.map === this.map) this.others.absorb(m.p, m.map); else this.others.absorb([], this.map); if (Array.isArray(m.ev) && m.ev.length) this.ev.push(...m.ev); if (this.ev.length > 400) this.ev.splice(0, this.ev.length - 400); return; }
       if (m.t === 'top') { this.top = m; return; }
       if (m.t === 'pong') this.ping = Math.round(performance.now() - m.at); };
