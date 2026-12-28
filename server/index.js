@@ -31,17 +31,17 @@ function serve(req, res) {
 }
 
 export function start({ port = Number(process.env.PORT) || 5200, host = '127.0.0.1', tick = 50, snap = 100, quiet = false, touch = false } = {}) {
-  const room = new Room({ camps: layCamps(touch), solids: solids(), edge: EDGE }), socks = new Map(); let n = 0, last = Date.now();
+  const room = new Room({ camps: layCamps(touch), solids: solids(), edge: EDGE }), socks = new Map(), all = new Set(); let n = 0, last = Date.now();
   const server = http.createServer(serve);
   attach(server, '/ws', sock => {
-    let id = null, count = 0, since = Date.now();
+    let id = null, count = 0, since = Date.now(); all.add(sock); const hello = setTimeout(() => { if (!id) sock.close(1008); }, 10000); hello.unref();
     sock.on('message', text => {
       const now = Date.now(); if (now - since > 1000) { since = now; count = 0; } if (++count > RATE || text.length > MAX_MSG) return sock.close(1008);
       let m; try { m = JSON.parse(text); } catch { return; } if (!m || typeof m !== 'object') return;
       if (!id) { if (m.t !== 'hi') return; id = 'g' + (++n); const p = room.join(id, m); socks.set(id, sock); sock.send(JSON.stringify({ t: 'ok', id, name: p.name, snap, n: room.players.size })); return; }
       if (m.t === 'me') room.move(id, m); else if (m.t === 'hit') room.hit(id, m); else if (m.t === 'cast') room.cast(id, m); else if (m.t === 'say') room.say(id, m.text); else if (m.t === 'ping') sock.send('{"t":"pong","at":' + num(m.at, 0, 1e15, 0) + '}');
     });
-    sock.on('close', () => { if (id) { room.leave(id); socks.delete(id); } });
+    sock.on('close', () => { clearTimeout(hello); all.delete(sock); if (id) { room.leave(id); socks.delete(id); } });
   });
   const T = setInterval(() => { const now = Date.now(), dt = Math.min(.25, (now - last) / 1000); last = now; room.tick(dt); }, tick);
   const S = setInterval(() => { const all = room.players.size; for (const [id, sock] of socks) { const s = room.snapshot(id); if (!s) continue; s.t = 'snap'; s.n = all; sock.send(JSON.stringify(s)); } }, snap);
@@ -50,7 +50,7 @@ export function start({ port = Number(process.env.PORT) || 5200, host = '127.0.0
     server.once('error', rej);
     server.listen(port, host, () => {
       const at = server.address(); if (!quiet) console.log(`Mars Online server: http://${host}:${at.port}/  (ws at /ws)`);
-      res({ port: at.port, room, server, close: () => new Promise(done => { clearInterval(T); clearInterval(S); clearInterval(P); for (const s of socks.values()) s.close(1001); server.close(() => done()); setTimeout(done, 800).unref(); }) });
+      res({ port: at.port, room, server, close: () => new Promise(done => { clearInterval(T); clearInterval(S); clearInterval(P); for (const s of all) s.close(1001); server.close(() => done()); server.closeAllConnections?.(); setTimeout(() => { for (const s of all) s.s.destroy(); done(); }, 800).unref(); }) });
     });
   });
 }
