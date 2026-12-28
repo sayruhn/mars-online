@@ -80,7 +80,7 @@ export async function makeFarm({ env, sky, touch, fx, calm, say, map }) {
       else if (e.type === 'bite') out.push({ type: 'bite', dmg: e.dmg, m: m || { x: me.pos.x, z: me.pos.z, kind: 'scuttler', K: KINDS.scuttler } });
       else if (e.type === 'slam') out.push({ type: 'slam', x: e.x, z: e.z, r: e.r, m: m || { kind: 'brute', K: KINDS.brute } });
       else if (e.type === 'phase') { if (m) out.push({ type: 'phase', n: e.n, m }); }
-      else if (e.type === 'xp') war.credit(e.xp);
+      else if (e.type === 'xp') { war.credit(e.xp); if (e.share) out.push({ type: 'share', xp: e.xp, by: e.by }); }
       else if (e.type === 'take') out.push(war.receive(e.d));
       else if (e.type === 'rift') { war.riftAt = war.kills; out.push(e); }
       else out.push(e);

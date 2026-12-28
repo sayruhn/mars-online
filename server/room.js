@@ -1,6 +1,8 @@
 // One shared place on the server: the town square and the farming maps, with the players in them. Pure rules, no sockets, so it is tested in Node.
 import { War } from '../js/war.js';
 import { CLASSES } from '../js/data.js';
+import { SHARE_R, SHARE } from '../js/logic.js';
+export { SHARE_R, SHARE };
 
 // a player hears about monsters and drops within this distance (metres)
 export const NEAR = 50, MAPS = ['town', 'field', 'away'], MAX_DMG = 2e5;
@@ -44,10 +46,12 @@ export class Room {
       const here = [...this.players.values()].filter(p => p.map === id), ev = this.wars[id].tick(dt, here.map(p => ({ id: p.id, x: p.x, z: p.z, alive: p.alive })));
       for (const e of ev) {
         const o = e.type === 'die' ? { type: 'die', id: e.m.id } : e.type === 'bite' ? { type: 'bite', dmg: e.dmg, id: e.m.id, who: e.who } : e.type === 'slam' ? { type: 'slam', x: e.x, z: e.z, r: e.r, id: e.m.id } : e.type === 'phase' ? { type: 'phase', n: e.n, id: e.m.id } : e.type === 'xp' ? { type: 'xp', xp: e.xp, who: e.who } : e.type === 'take' ? { type: 'take', d: e.d, who: e.who } : e.type === 'warn' ? { type: 'warn', x: e.x, z: e.z, r: e.r, T: e.T } : e.type === 'rift' ? { type: 'rift', x: e.x, z: e.z, r: e.r } : null;
-        if (!o) continue; if (o.who !== undefined) { this.q.get(o.who)?.push(o); continue; } for (const p of here) this.q.get(p.id)?.push(o);
+        if (!o) continue; if (o.who !== undefined) { this.q.get(o.who)?.push(o); if (o.type === 'xp') this.share(o, id, here); continue; } for (const p of here) this.q.get(p.id)?.push(o);
       }
     }
   }
+  // a kill's experience is shared with the live friends standing within SHARE_R of the striker on the same map
+  share(o, map, here) { const s = this.players.get(o.who); if (!s || s.map !== map) return; const n = Math.round(o.xp * SHARE); if (n < 1) return; for (const p of here) if (p.id !== o.who && p.alive && Math.hypot(p.x - s.x, p.z - s.z) <= SHARE_R) this.q.get(p.id)?.push({ type: 'xp', xp: n, who: p.id, share: true, by: s.name }); }
   // what one player needs to draw the next moment: the others in the same place, the monsters and drops near them, and what happened to them
   snapshot(id) {
     const me = this.players.get(id); if (!me) return null; const s = { t: r2(this.time), map: me.map, p: [], ev: this.q.get(id).splice(0) };

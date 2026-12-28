@@ -30,7 +30,7 @@ kbd{font:600 13px/1 "IBM Plex Sans Thai",sans-serif;display:inline-block;min-wid
 #start{position:absolute;right:40px;bottom:30px;width:330px;display:flex;gap:10px}#start button{flex:1;padding:10px 12px;font-size:19px;white-space:nowrap}#go{background:var(--plate)}#heroes .hint{position:absolute;left:50%;bottom:88px;font-size:13px;transform:translateX(-50%);white-space:nowrap;color:var(--dim);padding:4px 10px}#heroes .hint kbd{min-width:19px;padding:3px 4px;font-size:12px}
 
 /* town */
-#where{position:absolute;left:28px;top:150px;text-shadow:0 2px 6px #000;max-width:330px}#placeName{display:block;font-size:22px}#placeInfo{color:var(--dim)}
+#where{position:absolute;left:28px;top:150px;text-shadow:0 2px 6px #000;max-width:330px}#placeName{display:block;font-size:22px}#placeInfo{color:var(--dim)}#party{display:block;color:#9fd3ff;font-size:14px;margin-top:2px}
 #menu{position:absolute;right:192px;top:22px;display:flex;gap:8px}#menu button{background:#0e1416e0}
 #map{position:absolute;right:24px;top:20px;width:150px;height:150px;border-radius:50%;border:2px solid var(--edge);background:#0e1416c0}
 #moveHint{position:absolute;left:22px;bottom:22px;background:#0e1416c0;color:var(--ink);padding:6px 10px;border-radius:4px}

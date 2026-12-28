@@ -20,11 +20,11 @@ test('in the field a player is chased and bitten; the bite reaches that player o
   const sa = r.snapshot('a'), sb = r.snapshot('b'); assert.ok(sa.ev.some(e => e.type === 'bite' && e.id !== undefined), 'Ann was bitten, with the monster named by id');
   assert.ok(sa.m.length > 0 && sa.m.every(m => typeof m[0] === 'number' && typeof m[1] === 'string'), 'monsters go out as short rows'); assert.equal(sb.m, undefined); assert.equal(sb.ev.filter(e => e.type === 'bite').length, 0);
 });
-test('a hit from a player credits the experience and the loot to that player, and only to them', () => {
+test('a hit from a player credits the experience and the loot to that player; a friend standing near gets only a share', () => {
   const r = make([camp({ x: 10, z: 0, mix: { scuttler: 3 } })]); r.join('a', { name: 'Ann', cls: 'ironvow' }); r.join('b', { name: 'Bob', cls: 'moonseer' });
   for (const id of ['a', 'b']) r.move(id, { map: 'field', x: 10, z: 0, yaw: 0, run: 0, alive: true }); r.tick(.05); r.snapshot('a'); r.snapshot('b');
   r.hit('a', { x: 10, z: 0, r: 9, dmg: 1e6 }); run(r, 1.5); const sa = r.snapshot('a'), sb = r.snapshot('b');
-  assert.equal(sa.ev.filter(e => e.type === 'xp').length, 3); assert.equal(sb.ev.filter(e => e.type === 'xp').length, 0); assert.equal(sa.ev.filter(e => e.type === 'die').length, 3, 'everyone sees the deaths'); assert.equal(sb.ev.filter(e => e.type === 'die').length, 3);
+  assert.equal(sa.ev.filter(e => e.type === 'xp').length, 3); assert.ok(sb.ev.filter(e => e.type === 'xp').every(e => e.share === true), 'the friend standing there gets only shares'); assert.equal(sa.ev.filter(e => e.type === 'die').length, 3, 'everyone sees the deaths'); assert.equal(sb.ev.filter(e => e.type === 'die').length, 3);
   assert.ok(sa.ev.filter(e => e.type === 'take').length + sb.ev.filter(e => e.type === 'take').length >= 1, 'the drops were taken by whoever stood there');
 });
 test('a snapshot carries only the monsters and drops near that player', () => {
