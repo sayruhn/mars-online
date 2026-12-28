@@ -8,7 +8,9 @@ Journeys: a pack sleeps until the hero is near, then wakes together; a monster w
 | GREEN, rules | `b0f81a3` | `node --test`: 41 pass, 0 fail |
 | RED, aim and saving | test: crowd aim, saved progress, field reset and two new keys | 7 fail |
 | GREEN | Crowd aim, saved progress, field reset, keys G and B | 48 pass, 0 fail |
+| RED, boss phases | three tests added to `test/war.test.js` (guard calls at 60 and 30 percent, court quake with a ring first, guard crumbles with the king) | 2 fail (the third was too weak and passed; it was rewritten before GREEN) |
+| GREEN | `f5df9a1` Rust King phases | 51 pass, 0 fail |
 
 Rule-break check: 19 deliberate breaks of `war.js` (bite range, push, xp, loot, rift count, dead bite) were each caught by at least one test after `bites the dead` was added.
 
-Coverage: `war.js` and `logic.js` 100% lines, about 91% branches. Not covered by tests: drawing (`farm.js`, `field.js`, `mobs.js`), checked in the browser with pictures and a 60-second bot run per class (no falls, levels 1 to 6, 555 to 620 monsters alive).
+Coverage after the phase work (`node --test --experimental-test-coverage`): `war.js` 100% lines, 93% branches; `logic.js` 100% lines, 91% branches. Not covered by tests: drawing (`farm.js`, `field.js`, `mobs.js`), checked in the browser with pictures and a 60-second bot run per class (no falls, levels 1 to 6, 555 to 620 monsters alive).
