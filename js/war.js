@@ -14,6 +14,12 @@ export const SLOTS = { weapon: 'อาวุธ', armor: 'เกราะ', wing
 export const RANKS = [{ n: 'ธรรมดา', col: '#d8d2c4', k: 1 }, { n: 'เวท', col: '#6fa8ff', k: 1.4 }, { n: 'หายาก', col: '#ffd84a', k: 2 }, { n: 'ตำนาน', col: '#ff7a2a', k: 3 }];
 const NAMES = { weapon: ['คมเหล็กค้างคืน', 'เขี้ยวเถ้า', 'ดาวตกคมเดียว', 'คำสาบานสุดท้าย'], armor: ['เปลือกสนิม', 'เกราะไฟมอด', 'กระดูกราชา', 'หัวใจโอลิมปัส'], wing: ['ปีกฝุ่น', 'ปีกถ่านแดง', 'ปีกพายุดำ', 'ปีกสุริยคราส'], ring: ['ห่วงโซ่ขาด', 'แหวนตาเถ้า', 'วงโคจรโฟบอส', 'ตราเจ้าสนิม'] };
 
+// A saved record (from the browser or a server) can be old or broken: keep only what makes sense. Used by the hunt and by the character.
+export const cleanSave = o => {
+  const num = (v, max) => Number.isFinite(v) && v >= 0 ? Math.min(max, Math.floor(v)) : 0, level = Math.max(1, num(o?.level, 99)), gear = {};
+  for (const slot in SLOTS) { const g = o?.gear?.[slot]; if (g && num(g.pow, 1e6) && RANKS[g.rank]) gear[slot] = { kind: 'gear', slot, rank: g.rank, n: String(g.n).replace(/[<>&]/g, '').slice(0, 40), pow: num(g.pow, 1e6) }; }
+  return { level, xp: Math.min(num(o?.xp, 1e9), needXp(level) - 1), gold: num(o?.gold, 1e12), gear, kills: num(o?.kills, 1e9) };
+};
 export const needXp = l => Math.round(150 * l ** 1.6 + 60);
 export const power = ({ level, tier, gear }) => (100 + 14 * (level - 1) + Object.values(gear).reduce((s, g) => s + g.pow, 0)) * (1 + tier * .12);
 const grow = l => 1 + .2 * (l - 1);
@@ -116,10 +122,7 @@ export class War {
   }
   save() { const { level, xp, gold, gear, kills } = this; return { level, xp, gold, gear, kills }; }
   // Saved text can be old or broken: take only what makes sense, then fill the camps again for this level.
-  load(o) {
-    const num = (v, max) => Number.isFinite(v) && v >= 0 ? Math.min(max, Math.floor(v)) : 0; if (!o || typeof o !== 'object') return; this.level = Math.max(1, num(o.level, 99)); this.xp = Math.min(num(o.xp, 1e9), needXp(this.level) - 1); this.gold = num(o.gold, 1e12); this.kills = this.riftAt = num(o.kills, 1e9); this.gear = {};
-    for (const slot in SLOTS) { const g = o.gear?.[slot]; if (g && num(g.pow, 1e6) && RANKS[g.rank]) this.gear[slot] = { kind: 'gear', slot, rank: g.rank, n: String(g.n).replace(/[<>&]/g, '').slice(0, 40), pow: num(g.pow, 1e6) }; } this.reset();
-  }
+  load(o) { if (!o || typeof o !== 'object') return; Object.assign(this, cleanSave(o)); this.riftAt = this.kills; this.reset(); }
   // everyone home and healed, as if the hero had just arrived
   reset() { this.mobs = []; this.drops = []; this.out = []; this.riftAt = this.kills; for (const c of this.camps) { c.left = 0; this.settle(c, null, 'idle'); } }
   take(o) { const d = o.d, e = { type: 'take', d }; if (d.kind === 'gold') this.gold += d.n; if (d.kind === 'gear') { Object.assign(e, wear(this.gear, d)); this.gold += e.gold; } this.out.push(e); }
