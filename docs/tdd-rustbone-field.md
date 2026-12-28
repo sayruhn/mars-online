@@ -32,6 +32,11 @@ Journeys: a pack sleeps until the hero is near, then wakes together; a monster w
 | GREEN, second map | `7387f0a` `makeLand` factory, `js/maps.js`, `War.base` and `harm`, rooms per map; `0ddc73d` the glacier drawn from its theme, map choice at the waystone, `cb4999f` load fix and softer bites | 92 pass, 0 fail |
 | Rule-break check | land camps not lightened, harm dropped, events sent to every map | 3 of 3 caught |
 | Browser | the menu at the waystone lists both maps with the count of players on each; the glacier loads (snow, ice spires, blue lamps, blue-tinted packs, the Ice Queen); two tabs on different maps, then both on the glacier: each sees the other, kills and experience credited, loot dropped | pictures `o1-menu-counts`, `f1-gate`, `f2-court`, `f3-shards`, `o2-fight-a`, `o3-fight-b` |
+| RED, second-job looks | `test/data.test.js`: every skill has a drawn effect (`FX_KINDS` in `js/data.js`) and an icon, the second-job skills reuse no first-job effect or icon of their class, the two differ, none is shared between classes | import fails (no `FX_KINDS`); with the mage comet set back to the meteor, 1 fail |
+| GREEN, second-job looks | `de25435` six kinds in `js/fx.js` (dragon breath, lava quake, eclipse, ice comet, sky lance, arrow storm), a cast sound and landing layers each in `js/sound.js`, six icons | 93 pass, 0 fail |
+| RED, aim | `test/logic.test.js`: the comet and the arrow storm are placed skills, the eclipse and the lava quake centre on the hero | 1 fail (the ice comet is placed) |
+| GREEN, aim | `12b07ea` `PLACED` and `CENTRED` in `js/logic.js`; the crowd aim in the hunt follows `aimKind` | 93 pass; break (comet taken out of `PLACED`) caught |
+| Balance | bot arena: a fresh level 51 character stands in a ring of husks that keeps refilling for 20 s, skills fire on cooldown, 2 to 3 runs each. Job 1: knight 332, mage 319, archer 383. Job 2: knight 393, mage 435, archer 445 (the dragon breath became a 100 degree fan with power 4.2, the lava quake 7.4, the sky lance hits 1.4 m wide). Roaming 30 s bot at job 2: 191 to 209, 189 to 198, 186 to 303 (noisy) | job 2 within 12 percent across classes |
 
 Rule-break check: 19 deliberate breaks of `war.js` (bite range, push, xp, loot, rift count, dead bite) were each caught by at least one test after `bites the dead` was added.
 
