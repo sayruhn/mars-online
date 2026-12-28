@@ -10,6 +10,7 @@ Run: `npm start`, then open http://127.0.0.1:5190. Tests: `npm test`. No build s
 | Left | Space, Shift, F, Q / E | roll, dash skill of the class, talk, turn the camera |
 | Right | 1 2 3 4 5 | main skills (hold to repeat) |
 | Right | 6 7 8 9 0 | extra skills (9 and 0 are empty for now) |
+| Right | K | the skill window: every hero level gives one skill point, press + on a skill to raise it (12 percent more power or duration per level, top level 10); the plus also shows on the bar when a point is free |
 | Mouse | move, drag, wheel | aim: a skill lands where the mouse points (a ring on the ground shows where), bolts and dashes go toward it; drag turns the camera, wheel zooms. Without a mouse the game aims at the nearest pack |
 | Right | N M , . | life, mana, speed, return to town |
 | Either | C, T | look at heroes, tour the town |
@@ -18,7 +19,8 @@ Run: `npm start`, then open http://127.0.0.1:5190. Tests: `npm test`. No build s
 | File | What |
 |---|---|
 | `js/data.js` | keys, classes, skills, items, people, places: all text and tuning |
-| `js/logic.js` | rules without drawing: movement, walls, aim help, presses, mana (tested) |
+| `js/logic.js` | rules without drawing: movement, walls, aim help, mouse aim, presses, mana (tested) |
+| `js/skills.js` | skill levels and points (tested): one point per hero level, saved per class in the browser |
 | `js/kit.js` | modelling kit: surfaces, armor plates, masonry, baking, cloth |
 | `js/figure.js` | loads a hero model: skeleton, motion clips, arm reach, armor, skin and hair surfaces |
 | `js/hero.js`, `js/aura.js` | stances and fighting moves; fire, wing light, weapon light, rune ring, blade trails |
@@ -34,8 +36,8 @@ Run: `npm start`, then open http://127.0.0.1:5190. Tests: `npm test`. No build s
 
 Credits (all CC0): MakeHuman base body, skin, hair and weights; Quaternius Universal Animation Library; Poly Haven surface photos and studio light; sound pieces from OpenGameArt: "80 CC0 RPG SFX" by rubberduck and "magic spell sfx". Sources are kept in `art/src` on this computer only (not in git).
 
-Phase 2 (now): Rustbone Field for review. Walk through the north gate (or press G): about 600 monsters in 24 packs, five kinds, a boss on a throne who calls his guard at 60 and 30 percent of his life and quakes the court, rifts every 110 kills, levels, gear in four slots, saved in the browser, sky lightning with late thunder, layered sound from recorded pieces and code, Shift for the class's dash, skills on the number row aimed with the mouse. Not made yet: more maps, a power tree, trading, online play.
+Phase 2 (now): Rustbone Field for review. Walk through the north gate (or press G): about 600 monsters in 24 packs, five kinds, a boss on a throne who calls his guard at 60 and 30 percent of his life and quakes the court, rifts every 110 kills, levels, gear in four slots, saved in the browser, sky lightning with late thunder, layered sound from recorded pieces and code, Shift for the class's dash, skills on the number row aimed with the mouse, a character frame (level, life, mana, experience) at the top left, the skill bar along the bottom with tooltips, skill points to spend in the K window. Not made yet: more maps, a power tree, trading, online play.
 
 Play it: https://sayruhn.github.io/mars-online/ (GitHub Pages, served from the `pages` branch of github.com/sayruhn/mars-online, which holds only the game files). Deploy the current commit with `./deploy.sh` (pushes as the sayruhn account).
 
-Tests: `test/logic.test.js` and `test/war.test.js` (52 tests, written before the rules). Ground photos: Poly Haven `burned_ground_01`, `dark_rock_02`, `volcanic_rock_tiles`, packed to `models/tex/*.webp`.
+Tests: `test/logic.test.js` and `test/war.test.js` (61 tests, written before the rules). Ground photos: Poly Haven `burned_ground_01`, `dark_rock_02`, `volcanic_rock_tiles`, packed to `models/tex/*.webp`.

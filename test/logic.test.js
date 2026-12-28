@@ -13,7 +13,7 @@ test('walking follows the camera after it turns', () => { const [x, z] = turn([0
 test('number row: 1 to 9 then 0 are skill slots 1 to 10, N M , . are items, the old letters do nothing', () => {
   '1234567890'.split('').forEach((k, i) => assert.deepEqual(actionFor('Digit' + k), { type: 'skill', slot: i }));
   ['KeyN', 'KeyM', 'Comma', 'Period'].forEach((k, i) => assert.deepEqual(actionFor(k), { type: 'item', slot: i }));
-  ['KeyH', 'KeyJ', 'KeyK', 'KeyL', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP'].forEach(k => assert.equal(actionFor(k), null));
+  ['KeyH', 'KeyJ', 'KeyL', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP'].forEach(k => assert.equal(actionFor(k), null)); // K now opens the skill window
 });
 test('mouse aim: the point under the cursor, held within range, and the way to face', () => {
   let a = pointAim(0, 0, 3, 4, 13, 1); near(a.x, 3); near(a.z, 4); near(a.yaw, Math.atan2(3, 4)); near(a.d, 5);
@@ -28,7 +28,8 @@ test('each skill is placed at the cursor, aimed toward it, or cast around the he
   CLASSES.forEach(c => c.skills.forEach(s => assert.ok(['place', 'self', 'dir'].includes(aimKind(s)))));
 });
 test('G goes hunting, B opens the bag', () => { assert.deepEqual(actionFor('KeyG'), { type: 'field' }); assert.deepEqual(actionFor('KeyB'), { type: 'bag' }); });
-test('no key does two jobs', () => { const all = [...Object.keys(KEYS.move), ...KEYS.skill, ...KEYS.item, 'Space', 'KeyF', 'KeyQ', 'KeyE', 'KeyC', 'KeyT', 'KeyG', 'KeyB', 'ShiftLeft', 'ShiftRight']; assert.equal(new Set(all).size, all.length); });
+test('no key does two jobs', () => { const all = [...Object.keys(KEYS.move), ...KEYS.skill, ...KEYS.item, 'Space', 'KeyF', 'KeyQ', 'KeyE', 'KeyC', 'KeyT', 'KeyG', 'KeyB', 'KeyK', 'ShiftLeft', 'ShiftRight']; assert.equal(new Set(all).size, all.length); });
+test('K opens the skill window', () => assert.deepEqual(actionFor('KeyK'), { type: 'skills' }));
 test('either Shift is the dash key', () => { assert.equal(actionFor('ShiftLeft').type, 'rush'); assert.equal(actionFor('ShiftRight').type, 'rush'); });
 test('every class fills all 8 slots', () => CLASSES.forEach(c => { assert.equal(c.skills.length, 8); c.skills.forEach(s => assert.ok(s.n && s.fx && s.act && s.mp > 0 && s.cd > 0)); }));
 test('slots 9 and 10 exist but hold no skill yet', () => { const s = new Slots(CLASSES[0], ITEMS); assert.equal(s.s.length, 10); assert.equal(s.skill(8), 'none'); assert.equal(s.skill(9), 'none'); near(s.mp, 100); });
