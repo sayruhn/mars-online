@@ -37,19 +37,22 @@ export class Others {
 export class Net {
   constructor() { this.ws = null; this.id = null; this.on = false; this.others = new Others(); this.snap = null; this.ev = []; this.n = 0; this.ping = 0; this.tries = 0; this.url = null; this.hello = null; this.map = 'town'; this.state = 'off'; this.onState = null; }
   connect(url, hello) {
-    this.url = url; this.hello = hello; this.state = 'connecting'; this.onState?.(this.state); let ws; try { ws = new WebSocket(url); } catch { this.state = 'off'; this.onState?.(this.state); return; } this.ws = ws;
+    if (this.ws) { const old = this.ws; this.ws = null; try { old.close(); } catch {} }
+    this.url = url; this.hello = hello; this.on = false; this.state = 'connecting'; this.onState?.(this.state); let ws; try { ws = new WebSocket(url); } catch { this.state = 'off'; this.onState?.(this.state); return; } this.ws = ws;
     ws.onopen = () => { this.tries = 0; ws.send(JSON.stringify({ t: 'hi', ...hello })); };
-    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } if (!m || typeof m !== 'object') return;
+    // a socket that was replaced by a newer one says nothing more
+    ws.onmessage = e => { if (this.ws !== ws) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (!m || typeof m !== 'object') return;
       if (m.t === 'ok') { this.id = m.id; this.on = true; this.n = m.n || 1; this.state = 'on'; this.onState?.(this.state); this.at = performance.now(); return; }
       if (m.t === 'snap') { this.snap = m; this.n = m.n || this.n; if (m.map === this.map) this.others.absorb(m.p, m.map); else this.others.absorb([], this.map); if (Array.isArray(m.ev) && m.ev.length) this.ev.push(...m.ev); if (this.ev.length > 400) this.ev.splice(0, this.ev.length - 400); return; }
       if (m.t === 'pong') this.ping = Math.round(performance.now() - m.at); };
-    ws.onclose = () => { const was = this.on; this.on = false; this.ws = null; this.others.absorb([], this.map); this.state = 'off'; this.onState?.(this.state, was); if (this.tries++ < 5) setTimeout(() => { if (!this.ws && this.url) this.connect(this.url, this.hello); }, 1500 * this.tries); };
+    ws.onclose = () => { if (this.ws !== ws) return; const was = this.on; this.on = false; this.ws = null; this.others.absorb([], this.map); this.state = 'off'; this.onState?.(this.state, was); if (this.tries++ < 5) setTimeout(() => { if (!this.ws && this.url) this.connect(this.url, this.hello); }, 1500 * this.tries); };
     ws.onerror = () => {};
   }
   send(o) { if (this.on && this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(o)); }
   // where this hero is, ten times a second is plenty
   me(o) { this.map = o.map || this.map; const now = performance.now(); if (now - (this.meAt || 0) < 95) return; this.meAt = now; this.send({ t: 'me', ...o }); }
   hit(o) { this.send({ t: 'hit', ...o }); }
+  hits(list) { this.send({ t: 'hits', h: list }); }
   cast(n, x, z, yaw) { this.send({ t: 'cast', n, x, z, yaw }); }
   say(text) { this.send({ t: 'say', text }); }
   pingNow() { this.send({ t: 'ping', at: performance.now() }); }

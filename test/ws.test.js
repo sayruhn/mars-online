@@ -16,6 +16,7 @@ test('two players meet in town, one goes out to the field and gets its monsters'
     let s = await until(a, 'snap', m => m.p.length === 1); assert.equal(s.p[0].name, 'Bob'); assert.equal(s.p[0].cls, 'zephyr'); assert.equal(s.map, 'town'); assert.equal(s.n, 2, 'two online');
     say(b, { t: 'me', map: 'field', x: 0, z: 40, yaw: 1, run: 0, alive: true }); s = await until(a, 'snap', m => m.p.length === 0); assert.equal(s.p.length, 0, 'Bob left town');
     s = await until(b, 'snap', m => Array.isArray(m.m) && m.m.length > 0); assert.ok(s.m.length > 0, 'the field sends monsters'); assert.equal(s.map, 'field');
+    say(b, { t: 'hits', h: Array.from({ length: 60 }, () => ({ x: 0, z: 40, r: 9, dmg: 1e6 })) }); s = await until(b, 'snap', m => m.ev.some(e => e.type === 'xp')); assert.ok(s.ev.some(e => e.type === 'xp'), 'a batch of hits is applied and credited');
     say(b, { t: 'cast', n: 2, x: 0, z: 40 }); say(a, { t: 'me', map: 'field', x: 1, z: 41, yaw: 0, run: 0, alive: true }); say(b, { t: 'say', text: 'hello' });
     s = await until(a, 'snap', m => m.ev.some(e => e.type === 'say')); assert.ok(s.ev.some(e => e.type === 'say' && e.text === 'hello' && e.name === 'Bob'));
     b.close(); s = await until(a, 'snap', m => m.p.length === 0 && m.n === 1); assert.equal(s.n, 1, 'Bob is gone'); a.close();

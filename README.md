@@ -4,12 +4,15 @@ A browser action RPG on an ancient red planet, played with two hands on the keyb
 
 Run: `npm start`, then open http://127.0.0.1:5190. Tests: `npm test`. No build step. Three.js 0.187.0 (MIT) is in `vendor/three`.
 
+Play together: `node server/index.js` (port 5200, or `PORT=`) serves the same files and runs one shared town and field over WebSocket at `/ws`, with no dependencies. Open http://127.0.0.1:5200 in two browsers: both see each other, farm the same packs, and the server decides who killed what (experience, gold and gear go to the hero who struck, deaths and drops are shown to everyone near). The static site stays single-player; `?server=wss://host` points it at a game server elsewhere, `?server=off` plays alone. Name box in the hall (saved as `mars.name`, `?name=` overrides), Enter opens chat.
+
 | Hand | Keys | Use |
 |---|---|---|
 | Left | W A S D | walk |
 | Left | Space, Shift, F, Q / E | roll, dash skill of the class, talk, turn the camera |
 | Right | 1 2 3 4 5 | main skills (hold to repeat) |
 | Right | 6 7 8 9 0 | extra skills; 9 and 0 are the second job's skills, locked until the class change at level 50 |
+| Either | Enter | chat, when online |
 | Right | K | the skill window: every hero level gives one skill point, press + on a skill to raise it (12 percent more power or duration per level, top level 10); the plus also shows on the bar when a point is free |
 | Mouse | move, drag, wheel | aim: a skill lands where the mouse points (a ring on the ground shows where), bolts and dashes go toward it; drag turns the camera, wheel zooms. Without a mouse the game aims at the nearest pack |
 | Right | N M , . | life, mana, speed, return to town |
@@ -22,6 +25,9 @@ Run: `npm start`, then open http://127.0.0.1:5190. Tests: `npm test`. No build s
 | `js/logic.js` | rules without drawing: movement, walls, aim help, mouse aim, presses, mana (tested) |
 | `js/skills.js` | skill levels and points (tested): one point per hero level |
 | `js/char.js` | one character per class (tested): level, gold, gear, kills, job and skill levels, saved as `mars.char.<class>` in the browser; the class change at level 50 (`JOB_LEVEL`) opens the two second-job skills and adds 25 percent power; old shared saves are taken over |
+| `js/noise.js`, `js/land.js` | pure numbers shared with the server: seeded random and noise; Rustbone Field's lava, road, height, walls, pillars, fire rows and camp layout (tested) |
+| `js/net.js` | playing together: the server address, the socket, the others sliding between snapshots (tested) |
+| `server/room.js`, `server/ws.js`, `server/index.js` | the game server (tested): one shared `War` per field with the players in it and per-player snapshots within 50 m; a small RFC 6455 WebSocket server; the file server, `/online`, hello, moves at 10 Hz, hits in batches, casts, chat, a rate limit per socket |
 | `js/kit.js` | modelling kit: surfaces, armor plates, masonry, baking, cloth |
 | `js/figure.js` | loads a hero model: skeleton, motion clips, arm reach, armor, skin and hair surfaces |
 | `js/hero.js`, `js/aura.js` | stances and fighting moves; fire, wing light, weapon light, rune ring, blade trails |
@@ -41,4 +47,4 @@ Phase 2 (now): Rustbone Field for review. Walk through the north gate (or press 
 
 Play it: https://sayruhn.github.io/mars-online/ (GitHub Pages, served from the `pages` branch of github.com/sayruhn/mars-online, which holds only the game files). Deploy the current commit with `./deploy.sh` (pushes as the sayruhn account).
 
-Tests: `test/logic.test.js`, `test/war.test.js`, `test/skills.test.js` and `test/char.test.js` (69 tests, written before the rules). Ground photos: Poly Haven `burned_ground_01`, `dark_rock_02`, `volcanic_rock_tiles`, packed to `models/tex/*.webp`.
+Tests: `test/logic.test.js`, `test/war.test.js`, `test/skills.test.js`, `test/char.test.js`, `test/land.test.js`, `test/room.test.js`, `test/ws.test.js` and `test/net.test.js` (89 tests, written before the rules; the socket tests start a real server on a free port). Ground photos: Poly Haven `burned_ground_01`, `dark_rock_02`, `volcanic_rock_tiles`, packed to `models/tex/*.webp`.

@@ -7,7 +7,7 @@ export const lerp = (a, b, t) => a + (b - a) * t;
 // ---------- noise ----------
 const LAT = (() => { const r = rng(77), a = new Float32Array(65536); for (let i = 0; i < a.length; i++) a[i] = r(); return a; })();
 export const lat = (x, y, s) => LAT[(Math.imul(x, 374761) + Math.imul(y, 668265) + s * 9176) & 65535];
-function vnoise(x, y, per, s) {
+export function vnoise(x, y, per, s) {
   const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
   const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
   const w = n => per ? ((n % per) + per) % per : n;

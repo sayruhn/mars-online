@@ -3,7 +3,7 @@
 import { fbm, smooth, clamp, lerp, rng } from './noise.js';
 const sin = Math.sin, cos = Math.cos;
 export const EDGE = 76, GATE = { x: 0, z: 66 }, THRONE = { x: 0, z: -56 };
-const RIFTS = [[-38, 26, -22, 14, -24, -2, 1.5], [26, 30, 40, 16, 37, -4, 1.7], [-44, -26, -30, -34, -18, -30, 1.3], [24, -30, 40, -34, 52, -24, 1.4], [6, 8, 14, 0, 12, -14, .8]];
+export const RIFTS = [[-38, 26, -22, 14, -24, -2, 1.5], [26, 30, 40, 16, 37, -4, 1.7], [-44, -26, -30, -34, -18, -30, 1.3], [24, -30, 40, -34, 52, -24, 1.4], [6, 8, 14, 0, 12, -14, .8]];
 const near2 = (x, z, a, b, c, d) => { const u = c - a, v = d - b, t = clamp(((x - a) * u + (z - b) * v) / (u * u + v * v)); return Math.hypot(x - a - u * t, z - b - v * t); };
 export const lava = (x, z) => { const j = (fbm(x * .22 + 3, z * .22, 3) - .5) * 5; let k = 0; for (const [a, b, c, d, e, f, w] of RIFTS) k = Math.max(k, 1 - smooth(w * .55, w * 1.9, Math.min(near2(x + j, z - j, a, b, c, d), near2(x + j, z - j, c, d, e, f)))); return k; };
 const ROAD = [[0, 78], [0, 58], [-5, 44], [3, 28], [0, 10], [-4, -10], [2, -28], [0, -44]]; export const road = (x, z) => { let d = 99; for (let i = 0; i < ROAD.length - 1; i++) d = Math.min(d, near2(x, z, ...ROAD[i], ...ROAD[i + 1])); return Math.max(1 - smooth(2.6, 5.2, d + (fbm(x * .3, z * .3, 3) - .5) * 3.4), 1 - smooth(9, 13, Math.hypot(x - THRONE.x, z - THRONE.z) + (fbm(x * .3, z * .3, 3) - .5) * 4)); };

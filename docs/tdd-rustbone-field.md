@@ -19,6 +19,15 @@ Journeys: a pack sleeps until the hero is near, then wakes together; a monster w
 | RED, characters and the class change | `efbd9e9` `test/char.test.js`: every class has a second job with two described skills on the same mana and cooldown budget, the change happens at level 50 and not 49 and only once, slots 9 and 10 stay locked before it, 25 percent power after it, saves come back whole and a job claimed under level 50 or levels on locked skills are made safe, old shared saves are taken over, the hunt and the character share numbers | module missing |
 | GREEN | `e3cf8b7` `js/char.js`, `cleanSave` shared by the hunt and the character, `job2` per class in `js/data.js`; then the game: locked slots and window rows, the star reader's ceremony, the frame role, per-class saves | 69 pass, 0 fail |
 | Rule-break check | 5 deliberate breaks of `js/char.js` (change at 49, a trusted saved job, raising locked skills, no power bonus, locked levels kept) each failed one test | 5 of 5 caught |
+| RED, online | `078c573` several heroes in one `War`, `test/room.test.js` | 5 multi-hero tests fail, 6 room tests fail (no `server/room.js`) |
+| GREEN, online rules | `a2aaa8c` several heroes in one field and a server room | 80 pass, 0 fail |
+| Rule-break check | `server/room.js`: snapshot ignores the 50 m radius, credit to everyone, names not cleaned | 3 of 3 caught |
+| RED, server | `8cf01e7` land as pure numbers, `test/ws.test.js` | fails (no `server/index.js`) |
+| GREEN, server | `ebdced8` the game server, no dependencies; `7c39f94` close every socket | 85 pass, 0 fail |
+| Rule-break check | `server/ws.js` and `server/index.js`: wrong accept key, chat dropped, leave ignored, unmasking off | 4 of 5 caught (serving hidden files is already stopped by the allow-list, so that break changed nothing) |
+| RED, client | `b7990aa` mirrored field and the list of others | 3 fail |
+| GREEN, client | `14684dc` | 89 pass, 0 fail; breaks (no slide, ghost loot, gone list) 3 of 3 caught after the loot test was made to hit a boss |
+| Browser | two pages on `node server/index.js`: both heroes seen in town with names, same packs in the field, 30-skill fight on both sides, kills 42 / 55, experience and gear credited to the striker, chat both ways, nobody dropped | pictures `n2-town-a`, `n7-fight-a`, `n7-fight-b` |
 
 Rule-break check: 19 deliberate breaks of `war.js` (bite range, push, xp, loot, rift count, dead bite) were each caught by at least one test after `bites the dead` was added.
 

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-import { rng, clamp, smooth, lerp, fbm, lat, worley } from './noise.js'; export { rng, clamp, smooth, lerp, fbm };
+import { rng, clamp, smooth, lerp, fbm, lat, vnoise, worley } from './noise.js'; export { rng, clamp, smooth, lerp, fbm };
 
 // Texture channels: rg = slope, b = height, a = a second mask (cracks, block tint or grain).
 function makeTex(size, k, fn) {

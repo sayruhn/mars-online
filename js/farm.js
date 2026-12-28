@@ -63,13 +63,13 @@ export async function makeFarm({ env, sky, touch, fx, calm, say, hud }) {
 
   // everything a skill touches comes through here
   F.hit = (p, r, { seen, dmg, push, from, col }) => {
-    const got = war.hit(p.x, p.z, r, dmg, { seen, push, from }); if (F.net?.on) F.net.hit({ x: p.x, z: p.z, r, dmg: Math.round(dmg), push: push || 0, from: from ? { x: from.x, z: from.z } : undefined }); let shown = 0; for (const g of got) { const m = g.m, y = ground(m.x, m.z), h = m.kind === 'boss' ? 4 : m.kind === 'brute' ? 2.6 : m.kind === 'husk' ? 1.7 : 1.1; if (g.crit || shown < 14) { shown++; nums.add(m.x, y + h * m.size, m.z, g.dmg, g.crit ? 1 : 0); } if (shown < 16) fx.burst(V(m.x, y + h * .5, m.z), col, g.dead ? 7 : 4, 4, { up: 3.5, size: .24, life: .45 }); } return got;
+    const got = war.hit(p.x, p.z, r, dmg, { seen, push, from }); if (F.net?.on) F.pend.push({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), r, dmg: Math.round(dmg), push: push || 0, from: from ? { x: +from.x.toFixed(1), z: +from.z.toFixed(1) } : undefined }); let shown = 0; for (const g of got) { const m = g.m, y = ground(m.x, m.z), h = m.kind === 'boss' ? 4 : m.kind === 'brute' ? 2.6 : m.kind === 'husk' ? 1.7 : 1.1; if (g.crit || shown < 14) { shown++; nums.add(m.x, y + h * m.size, m.z, g.dmg, g.crit ? 1 : 0); } if (shown < 16) fx.burst(V(m.x, y + h * .5, m.z), col, g.dead ? 7 : 4, 4, { up: 3.5, size: .24, life: .45 }); } return got;
   };
   F.fade = () => { F.streak = 0; F.streakT = 0; };
   // online: the server runs the monsters. Here they slide after its snapshots, and what it says happened becomes the usual events.
-  F.net = null;
+  F.net = null; F.pend = []; let sentAt = 0;
   F.sync = (dt, me) => {
-    const N = F.net; war.shared = true; war.follow(dt); const s = N.latest(); if (s && s.map === 'field' && s.m) war.mirror(s.m, s.d); const out = [];
+    const N = F.net; war.shared = true; war.follow(dt); if (F.pend.length && performance.now() - sentAt > 50) { sentAt = performance.now(); N.hits(F.pend.splice(0, 48)); } const s = N.latest(); if (s && s.map === 'field' && s.m) war.mirror(s.m, s.d); const out = [];
     for (const e of N.take()) {
       const m = e.id !== undefined ? war.byId.get(e.id) : null;
       if (e.type === 'die') { if (m && m.st !== 'die') { m.st = 'die'; m.t = 0; m.hp = 0; out.push({ type: 'die', m }); } }
