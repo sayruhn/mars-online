@@ -53,6 +53,8 @@ export function pointAim(x, z, cx, cz, range, yaw0 = 0) {
 }
 // How a skill uses the cursor: placed on the ground there, aimed toward it, or cast around the hero.
 // how a skill is aimed: placed on the ground under the cursor (or on the densest crowd), round the hero, or along a direction
+// playing together: a friend within SHARE_R metres of the striker gets SHARE of a kill's experience (the striker keeps all of it)
+export const SHARE_R = 20, SHARE = .6;
 export const PLACED = ['meteor', 'rain', 'comet', 'arrowstorm'], CENTRED = ['nova', 'aura', 'pull', 'eclipse', 'lavaquake'];
 export const aimKind = s => PLACED.includes(s.fx) || s.far ? 'place' : s.ring || CENTRED.includes(s.fx) ? 'self' : 'dir';
 

@@ -6,7 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { CLASSES, ITEMS, TIERS, KEYS, LABEL, PLACES } from './data.js';
-import { moveDir, turn, actionFor, collide, aim, pointAim, aimKind, Slots, Presses } from './logic.js';
+import { moveDir, turn, actionFor, collide, aim, pointAim, aimKind, Slots, Presses, SHARE_R, SHARE } from './logic.js';
 import { TIME, clamp, lerp, smooth } from './kit.js';
 import { makeSky } from './sky.js';
 import { Hero } from './hero.js';
@@ -120,11 +120,12 @@ const drawRole = () => $('heroRole').textContent = CH().role() + ' · ' + CH().e
   const FEEL = {
     bite: e => { if (dead) return; const fell = slots.hurt(e.dmg), h = hero(); hurtT = Math.min(1, hurtT + .2 + e.dmg * .05); hurtSum += e.dmg * (slots.guard > 0 ? .5 : 1); sound.play(fell ? 'fall' : 'bite', e.m); if (!calm && e.m.K.mass > 3) stopT = Math.max(stopT, .05); if (fell) { dead = .01; h.act = null; h.play('die'); dash = null; press.clear(); farm.fade(); fx.burst(V(pos.x, 1, pos.z), '#ff2a1a', 40, 6); $('down').classList.add('show'); keep(); } },
     kill: m => { slots.heal(.5); if (!calm && m.K.mass > 3) stopT = Math.max(stopT, .07); }, rift: () => note('รอยแยกเปิด ฝูงใหญ่มาแล้ว'), sfx: (n, far) => sound.play(n, far),
+    share: e => { shareXp += e.xp; shareBy = e.by || ''; },
     phase: n => { const b = farm.map.boss; note(n === 1 ? `${b}คำราม องครักษ์ลุกขึ้นรอบบัลลังก์` : `${b}เรียกยักษ์เขาเหล็กมาช่วย`); $('boss').classList.add('rage'); setTimeout(() => $('boss').classList.remove('rage'), 1800); },
     boss: () => { note(farm.map.fell); feed(farm.map.boss + 'ล้ม', farm.map.theme.big); keep(); },
     level: e => { slots.rise(); const y = pos.y + .16; fx.flat('ring', pos, 3.4, '#c8902c', .8, y); fx.pillar(pos, '#b8842c', .75, 5, 1); fx.burst(pos, '#ffd060', 50, 4, { up: 9, g: -3, life: 1.2, size: .2 }); note(e.level >= JOB_LEVEL && CH().job === 0 ? `ระดับ ${e.level} แล้ว ไปหาไซลา ผู้อ่านดาว ที่แท่นกลุ่มดาว (จุดที่ 6) เพื่อเปลี่ยนอาชีพ` : 'ระดับ ' + e.level + ' ได้แต้มสกิล 1 กด K หรือ + ที่สกิลเพื่ออัพ'); sound.play('level'); keep(); },
     take: e => { const d = e.d; if (d.kind === 'gold') sound.play('loot', .3); if (d.kind === 'life') { slots.heal(16); sound.play('potion'); fx.burst(V(pos.x, 1, pos.z), '#ff4030', 12, 2, { up: 4, g: -1 }); } else if (d.kind === 'mana') { slots.mp = Math.min(100, slots.mp + 28); sound.play('potion'); fx.burst(V(pos.x, 1, pos.z), '#4a90ff', 12, 2, { up: 4, g: -1 }); } else if (d.kind === 'gear') { if (e.worn) { sound.play('gear'); feed(`ใส่ ${d.n} พลัง +${Math.round(e.up)}`, RANKS[d.rank].col); drawBag(); keep(); if (d.rank > 1) { fx.flat('ring', pos, 2.6, RANKS[d.rank].col, .6, pos.y + .16); note('ได้ของระดับ' + RANKS[d.rank].n + ': ' + d.n); } } else feed(`${d.n} แปลงเป็นทอง ${e.gold}`, '#a89f8c'); } } };
-  let hurtT = 0, hurtSum = 0, hurtAt = 0;
+  let hurtT = 0, hurtSum = 0, hurtAt = 0, shareXp = 0, shareBy = '', shareT = 0, partyT = 0;
 
   // ----- playing together: the socket, the others' figures (one per class, kept for the next comer), chat -----
   const net = new Net(), others = net.others, pool = {}, chat = $('chat'), online = $('online'); let pingT = 2;
@@ -245,7 +246,7 @@ const drawRole = () => $('heroRole').textContent = CH().role() + ' · ' + CH().e
     // words that follow the scene
     near = null; let nd = 3.2; for (const p of town.people) { const d = Math.hypot(p.x - pos.x, p.z - pos.z); if (mode === 'town' && d < nd) { nd = d; near = p; } } for (const p of town.people) { const d = Math.hypot(p.x - pos.x, p.z - pos.z); if (mode === 'town' && d < 15) project(p.tag, p.x, 2.25, p.z); else p.tag.style.display = 'none'; p.tag.classList.toggle('near', p === near); } if (mode === 'tour') pins.forEach((el, i) => project(el, PLACES[i].at[0], PLACES[i].h + .6, PLACES[i].at[1]));
     for (let i = pops.length; i--;) { const p = pops[i]; p.t += dt; if (p.t > .9 || mode !== 'town') { p.el.remove(); pops.splice(i, 1); continue; } project(p.el, p.x, p.y + p.t * 1.6, p.z); p.el.style.opacity = clamp((.9 - p.t) * 3); }
-    if (noteT > 0 && (noteT -= dt) <= 0) $('note').classList.remove('show'); if (talkT > 0 && ((talkT -= dt) <= 0 || (near === null))) { talkT = 0; $('talk').classList.remove('show'); }
+    if (shareXp > 0 && (shareT -= dt) <= 0) { shareT = 2.5; feed(`แบ่ง EXP +${shareXp} จาก ${shareBy}`, '#9fd3ff'); shareXp = 0; } if ((partyT -= dt) <= 0) { partyT = .5; const pals = mode === 'field' && farm && net.on ? others.list().filter(o => o.map === farm.id && Math.hypot(o.x - pos.x, o.z - pos.z) <= SHARE_R).map(o => o.name) : []; $('party').textContent = pals.length ? 'ฟาร์มร่วม: ' + pals.join(', ') + ' (แบ่ง EXP ' + Math.round(SHARE * 100) + '%)' : ''; $('party').classList.toggle('show', pals.length > 0); } if (noteT > 0 && (noteT -= dt) <= 0) $('note').classList.remove('show'); if (talkT > 0 && ((talkT -= dt) <= 0 || (near === null))) { talkT = 0; $('talk').classList.remove('show'); }
     words(dt); if ((ui -= dt) < 0 && live()) { ui = .08; drawMap(); drawHero(); $('deck').querySelectorAll('.slot:not(.empty)').forEach(b => { const sk = b.dataset.s, left = sk ? slots.s[sk] : slots.i[b.dataset.i], all = sk ? SKL()[sk].cd : ITEMS[b.dataset.i].cd; b.children[2].style.transform = `scaleY(${left / all})`; b.children[3].textContent = left > .95 ? Math.ceil(left) : ''; if (sk) b.classList.toggle('poor', slots.mp < SKL()[sk].mp); }); if (mode === 'field') return void (huntHud(), comp.render(dt)); let best = null, bd = 9.5; for (const p of PLACES) { const d = Math.hypot(p.at[0] - pos.x, p.at[1] - pos.z); if (d < bd) { bd = d; best = p; } } const nm = best ? best.n : 'ป้อมอาร์เซีย'; if (nm !== place0) { place0 = nm; $('placeName').textContent = nm; $('placeInfo').textContent = best ? best.d : 'เมืองแรกในปากปล่องภูเขาไฟ'; } }
     comp.render(dt);
   }
