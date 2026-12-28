@@ -42,9 +42,12 @@ export class Grid {
   near(x, z, r, fn) { const c = this.c, a = Math.floor((x - r) / c), b = Math.floor((x + r) / c), p = Math.floor((z - r) / c), q = Math.floor((z + r) / c); for (let i = a; i <= b; i++) for (let j = p; j <= q; j++) { const l = this.m.get(this.key(i, j)); if (l) for (const o of l) fn(o); } }
 }
 
+// stands in for a hero when the field is empty (an online room with nobody in it): far away and not alive, so every monster goes back to sleep
+const NOBODY = { x: 1e4, z: 1e4, alive: false };
 export class War {
-  constructor({ camps = [], solids = [], edge = 400, rnd = Math.random, refill = 9, rift = 110 } = {}) {
-    Object.assign(this, { solids, edge, rnd, refill, riftNo: rift }); this.mobs = []; this.drops = []; this.out = []; this.kills = 0; this.riftAt = 0; this.level = 1; this.xp = 0; this.gold = 0; this.gear = {}; this.id = 0; this.time = 0; this.riftT = 0;
+  // shared: several heroes farm this field (the online game): kills, loot and levels then belong to the heroes, not to the field
+  constructor({ camps = [], solids = [], edge = 400, rnd = Math.random, refill = 9, rift = 110, shared = false } = {}) {
+    Object.assign(this, { solids, edge, rnd, refill, riftNo: rift, shared }); this.lastBy = undefined; this.mobs = []; this.drops = []; this.out = []; this.kills = 0; this.riftAt = 0; this.level = 1; this.xp = 0; this.gold = 0; this.gear = {}; this.id = 0; this.time = 0; this.riftT = 0;
     this.grid = new Grid(2.4); this.walls = new Grid(5); for (const s of solids) { const R = (s.r || Math.hypot(s.w, s.d) / 2) + 2; for (let x = s.x - R; x < s.x + R + 5; x += 5) for (let z = s.z - R; z < s.z + R + 5; z += 5) this.walls.put(s, x, z); }
     this.camps = camps.map(c => ({ ...c, n: Object.values(c.mix).reduce((a, b) => a + b, 0), left: 0, wait: 0 })); for (const c of this.camps) this.settle(c, null, 'idle');
   }
@@ -70,32 +73,34 @@ export class War {
     b.st = 'wind'; b.t = 0; b.big = true; b.wx = b.x; b.wz = b.z; const r = b.K.slam * 1.6; this.out.push({ type: 'phase', n: n + 1, m: b }, { type: 'warn', x: b.x, z: b.z, r, T: 1.3 });
   }
   wakeUp(m) { if (m.awake) return; m.awake = true; m.lost = 0; m.wake = -1; for (const o of this.mobs) if (!o.awake && o.wake < 0 && o.hp > 0 && Math.hypot(o.x - m.x, o.z - m.z) < 9) o.wake = .06 + this.rnd() * .45; }
-  gain(xp) { this.xp += xp; while (this.xp >= needXp(this.level)) { this.xp -= needXp(this.level); this.level++; this.out.push({ type: 'level', level: this.level }); } }
+  gain(xp) { if (this.shared) return; this.xp += xp; while (this.xp >= needXp(this.level)) { this.xp -= needXp(this.level); this.level++; this.out.push({ type: 'level', level: this.level }); } }
   drop(d, x, z) { this.drops.push({ d, x, z, t: 0, id: this.id++, fly: 0 }); if (this.drops.length > 160) this.drops.shift(); }
 
   // Everything inside the circle is hit. seen: monsters this cast already counted. push: metres per second away from `from`.
-  hit(x, z, r, dmg, { seen, push = 0, from } = {}) {
+  hit(x, z, r, dmg, { seen, push = 0, from, by } = {}) {
     const got = []; for (const m of this.mobs) {
       if (m.hp <= 0 || seen?.has(m)) continue; const dx = m.x - x, dz = m.z - z; if (Math.hypot(dx, dz) > r + m.r) continue; seen?.add(m); const crit = this.rnd() < .18, d = Math.max(1, Math.round(dmg * (.88 + this.rnd() * .24) * (crit ? 1.9 : 1))); m.hp -= d; m.hurt = 1; m.lost = 0; this.wakeUp(m);
       if (push) { const fx = m.x - (from?.x ?? x), fz = m.z - (from?.z ?? z), l = Math.hypot(fx, fz) || 1, p = push / m.K.mass; m.kx += fx / l * p; m.kz += fz / l * p; }
-      const dead = m.hp <= 0; if (dead) this.fall(m); else if (d > m.max * .12 && m.K.mass < 3 && m.st !== 'rise') { m.st = 'hurt'; m.t = 0; } got.push({ m, dmg: d, crit, dead }); }
+      const dead = m.hp <= 0; if (dead) this.fall(m, by); else if (d > m.max * .12 && m.K.mass < 3 && m.st !== 'rise') { m.st = 'hurt'; m.t = 0; } got.push({ m, dmg: d, crit, dead }); }
     return got;
   }
-  fall(m) { m.st = 'die'; m.t = 0; this.kills++; if (m.camp) m.camp.left--; this.out.push({ type: 'die', m }, { type: 'xp', xp: m.xp }); this.gain(m.xp); for (const d of rollLoot(m.kind, { level: this.level, rnd: this.rnd, chief: m.chief })) { const a = this.rnd() * 6.283, q = .3 + this.rnd() * (m.kind === 'boss' ? 2.6 : .9), [x, z] = this.block(m.x + Math.sin(a) * q, m.z + Math.cos(a) * q, .3); this.drop(d, x, z); } }
+  fall(m, by) { m.st = 'die'; m.t = 0; this.kills++; this.lastBy = by; if (m.camp) m.camp.left--; this.out.push({ type: 'die', m }, { type: 'xp', xp: m.xp, who: by }); this.gain(m.xp); for (const d of rollLoot(m.kind, { level: this.level, rnd: this.rnd, chief: m.chief })) { const a = this.rnd() * 6.283, q = .3 + this.rnd() * (m.kind === 'boss' ? 2.6 : .9), [x, z] = this.block(m.x + Math.sin(a) * q, m.z + Math.cos(a) * q, .3); this.drop(d, x, z); } }
   pull(x, z, r, dt) { for (const m of this.mobs) { if (m.hp <= 0) continue; const dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz); if (d > r + m.r || d < .5) continue; const s = Math.min(d, dt * 11 / Math.max(1, m.K.mass)); m.x += dx / d * s; m.z += dz / d * s; this.wakeUp(m); } }
-  openRift(hero) { const n = 34 + Math.min(26, this.level * 2), big = this.level > 2 ? 2 : 1; this.riftAt = this.kills; for (let i = 0; i < n; i++) { const a = i / n * 6.283 * 3 + this.rnd() * .4, d = 5.5 + (i % 3) * 1.7 + this.rnd(), [x, z] = this.block(hero.x + Math.sin(a) * d, hero.z + Math.cos(a) * d, .5), k = i < big ? 'brute' : ['scuttler', 'scuttler', 'hound', 'husk'][i % 4]; const m = this.spawn(k, x, z, { chief: i === big, awake: true }); m.rift = true; m.t = -i / n * 1.4; } this.out.push({ type: 'rift', x: hero.x, z: hero.z, r: 9 }); }
+  openRift(hero) { const n = 34 + Math.min(26, this.level * 2), big = this.level > 2 ? 2 : 1; this.riftAt = this.kills; for (let i = 0; i < n; i++) { const a = i / n * 6.283 * 3 + this.rnd() * .4, d = 5.5 + (i % 3) * 1.7 + this.rnd(), [x, z] = this.block(hero.x + Math.sin(a) * d, hero.z + Math.cos(a) * d, .5), k = i < big ? 'brute' : ['scuttler', 'scuttler', 'hound', 'husk'][i % 4]; const m = this.spawn(k, x, z, { chief: i === big, awake: true }); m.rift = true; m.t = -i / n * 1.4; } this.out.push({ type: 'rift', x: hero.x, z: hero.z, r: 9, who: hero.id }); }
 
-  // One step. hero: {x, z, alive}. Gives back what happened: bite, warn, die, xp, level, rift, take.
-  tick(dt, hero) {
-    if (dt <= 0) return this.flush(); this.time += dt; const L = this.mobs, live = []; for (const m of L) if (m.hp > 0) live.push(m); this.grid.fill(live); const up = hero.alive;
+  // the nearest live hero to a point, or null
+  nearest(hs, x, z) { let best = null, bd = Infinity; for (const h of hs) { if (!h.alive) continue; const d = Math.hypot(h.x - x, h.z - z); if (d < bd) { bd = d; best = h; } } return best; }
+  // One step. hero: {id, x, z, alive}, or a list of them: each monster goes for the nearest live one. Gives back what happened: bite, warn, die, xp, level, rift, take.
+  tick(dt, heroes) {
+    if (dt <= 0) return this.flush(); this.time += dt; const hs = Array.isArray(heroes) ? heroes : [heroes], L = this.mobs, live = []; for (const m of L) if (m.hp > 0) live.push(m); this.grid.fill(live); const up = hs.some(h => h.alive);
     for (const m of live) {
-      const K = m.K; m.t += dt; m.hurt = Math.max(0, m.hurt - dt * 5); const dx = hero.x - m.x, dz = hero.z - m.z, d = Math.hypot(dx, dz) || 1e-6; if (m.guard && m.guard.hp <= 0) { m.hp = 0; m.st = 'die'; m.t = 0; continue; } if (m.st === 'rise') { if (m.t > .9) { m.st = 'idle'; m.t = 0; } else continue; }
+      const K = m.K; m.t += dt; const hero = this.nearest(hs, m.x, m.z) || hs[0] || NOBODY; m.hurt = Math.max(0, m.hurt - dt * 5); const dx = hero.x - m.x, dz = hero.z - m.z, d = Math.hypot(dx, dz) || 1e-6; if (m.guard && m.guard.hp <= 0) { m.hp = 0; m.st = 'die'; m.t = 0; continue; } if (m.st === 'rise') { if (m.t > .9) { m.st = 'idle'; m.t = 0; } else continue; }
       if (!m.awake) { if (m.wake >= 0 && (m.wake -= dt) < 0) { m.wake = -1; m.awake = true; m.lost = 0; } else if (up && d < K.sight) this.wakeUp(m); }
       else if (!up || d > Math.max(26, K.sight * 1.7)) { if ((m.lost += dt) > (up ? 2 : .6)) { m.awake = false; m.st = 'idle'; if (m.rift) { m.hp = 0; m.st = 'die'; m.t = 0; } } } else m.lost = 0;
       if (K.phases && m.phase < K.phases.length && m.hp < m.max * K.phases[m.phase]) this.call(m);
       let vx = 0, vz = 0, face = null; const reach = K.reach * (m.chief ? 1.2 : 1);
       if (m.st === 'hurt') { if (m.t > .22) { m.st = 'idle'; m.t = 0; } }
-      else if (m.st === 'wind') { if (!K.slam) face = [dx, dz]; if (m.t >= (m.big ? 1.3 : K.wind)) { const hitR = K.slam ? K.slam * (m.chief ? 1.25 : 1) * (m.big ? 1.6 : 1) : 0, ok = K.slam ? Math.hypot(hero.x - m.wx, hero.z - m.wz) < hitR + .3 : d < reach + .55; if (K.slam) this.out.push({ type: 'slam', x: m.wx, z: m.wz, r: hitR, m }); if (ok && up) this.out.push({ type: 'bite', dmg: K.dmg * (m.chief ? 1.6 : 1) * (m.big ? 1.5 : 1), m }); m.big = false; m.st = 'rest'; m.t = 0; } }
+      else if (m.st === 'wind') { if (!K.slam) face = [dx, dz]; if (m.t >= (m.big ? 1.3 : K.wind)) { const hitR = K.slam ? K.slam * (m.chief ? 1.25 : 1) * (m.big ? 1.6 : 1) : 0, ok = K.slam ? Math.hypot(hero.x - m.wx, hero.z - m.wz) < hitR + .3 : d < reach + .55; if (K.slam) this.out.push({ type: 'slam', x: m.wx, z: m.wz, r: hitR, m }); if (ok && up) this.out.push({ type: 'bite', dmg: K.dmg * (m.chief ? 1.6 : 1) * (m.big ? 1.5 : 1), m, who: hero.id }); m.big = false; m.st = 'rest'; m.t = 0; } }
       else if (m.st === 'rest') { face = [dx, dz]; if (m.t > K.rest) { m.st = 'idle'; m.t = 0; } }
       else if (m.awake && up) {
         face = [dx, dz]; if (d <= reach + .1) { m.st = 'wind'; m.t = 0; if (K.slam) { const q = Math.min(d, reach * .8); m.wx = m.x + dx / d * q; m.wz = m.z + dz / d * q; this.out.push({ type: 'warn', x: m.wx, z: m.wz, r: K.slam * (m.chief ? 1.25 : 1), T: K.wind }); } }
@@ -105,14 +110,14 @@ export class War {
       if (m.kx || m.kz) { const own = Math.max(0, 1 - Math.hypot(m.kx, m.kz) / 2.5); vx = vx * own + m.kx; vz = vz * own + m.kz; const f = Math.exp(-dt * 7); m.kx *= f; m.kz *= f; if (Math.abs(m.kx) + Math.abs(m.kz) < .05) m.kx = m.kz = 0; }
       let nx = m.x + vx * dt, nz = m.z + vz * dt;
       if (m.awake || vx || vz) { this.grid.near(nx, nz, m.r + 1, o => { if (o === m) return; const ox = nx - o.x, oz = nz - o.z, w = (m.r + o.r) * .94, q = Math.hypot(ox, oz); if (q >= w) return; const k = (w - q) * (o.K.mass / (o.K.mass + K.mass)) * .7; if (q < 1e-4) { nx += Math.sin(m.id) * k; nz += Math.cos(m.id) * k; } else { nx += ox / q * k; nz += oz / q * k; } });
-        const hx = nx - hero.x, hz = nz - hero.z, h = Math.hypot(hx, hz), w = m.r + .42; if (up && h < w) { const k = h < 1e-4 ? 1 : w / h; nx = hero.x + (h < 1e-4 ? Math.sin(m.id) * w : hx * k); nz = hero.z + (h < 1e-4 ? Math.cos(m.id) * w : hz * k); } [nx, nz] = this.block(nx, nz, m.r * .8); }
+        for (const H of hs) { if (!H.alive) continue; const hx = nx - H.x, hz = nz - H.z, h = Math.hypot(hx, hz), w = m.r + .42; if (h < w) { const k = h < 1e-4 ? 1 : w / h; nx = H.x + (h < 1e-4 ? Math.sin(m.id) * w : hx * k); nz = H.z + (h < 1e-4 ? Math.cos(m.id) * w : hz * k); } } [nx, nz] = this.block(nx, nz, m.r * .8); }
       m.sp = Math.hypot(nx - m.x, nz - m.z) / dt; m.x = nx; m.z = nz; if (face) { let a = Math.atan2(face[0], face[1]) - m.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); m.yaw += a * (1 - Math.exp(-dt * (K.mass > 3 ? 5 : 11))); }
     }
     for (const m of L) if (m.hp <= 0) { m.t += dt; if (m.kx || m.kz) { [m.x, m.z] = this.block(m.x + m.kx * dt, m.z + m.kz * dt, .3); const f = Math.exp(-dt * 5); m.kx *= f; m.kz *= f; } }
     this.mobs = L.filter(m => m.hp > 0 || m.t < 2.2);
-    for (const c of this.camps) if (c.left < c.n * .4 && (c.wait += dt) > (c.refill ?? this.refill)) this.settle(c, hero, 'rise');
-    if (up && this.kills - this.riftAt >= this.riftNo) this.openRift(hero);
-    for (const o of this.drops) { o.t += dt; const dx = hero.x - o.x, dz = hero.z - o.z, d = Math.hypot(dx, dz); if (up && o.t > .35 && (o.fly || d < 2.6)) { o.fly += dt; const s = Math.min(d, dt * (5 + o.fly * 30)); o.x += dx / (d || 1) * s; o.z += dz / (d || 1) * s; if (d - s < .4) o.gone = true; } if (o.t > 75) o.old = true; }
+    for (const c of this.camps) if (c.left < c.n * .4 && (c.wait += dt) > (c.refill ?? this.refill)) this.settle(c, this.nearest(hs, c.x, c.z), 'rise');
+    if (up && this.kills - this.riftAt >= this.riftNo) this.openRift(hs.find(h => h.alive && h.id !== undefined && h.id === this.lastBy) || hs.find(h => h.alive));
+    for (const o of this.drops) { o.t += dt; const hero = (o.to !== undefined && hs.find(h => h.alive && h.id === o.to)) || this.nearest(hs, o.x, o.z); if (!hero) continue; const dx = hero.x - o.x, dz = hero.z - o.z, d = Math.hypot(dx, dz); if (o.t > .35 && (o.fly || d < 2.6)) { o.to = hero.id; o.fly += dt; const s = Math.min(d, dt * (5 + o.fly * 30)); o.x += dx / (d || 1) * s; o.z += dz / (d || 1) * s; if (d - s < .4) o.gone = true; } if (o.t > 75) o.old = true; }
     for (const o of this.drops) if (o.gone) this.take(o); this.drops = this.drops.filter(o => !o.gone && !o.old); return this.flush();
   }
   // The monster with the most others around it, ahead of the hero (70 degrees each side) or at arm length. r: size of the blast to place.
@@ -125,6 +130,6 @@ export class War {
   load(o) { if (!o || typeof o !== 'object') return; Object.assign(this, cleanSave(o)); this.riftAt = this.kills; this.reset(); }
   // everyone home and healed, as if the hero had just arrived
   reset() { this.mobs = []; this.drops = []; this.out = []; this.riftAt = this.kills; for (const c of this.camps) { c.left = 0; this.settle(c, null, 'idle'); } }
-  take(o) { const d = o.d, e = { type: 'take', d }; if (d.kind === 'gold') this.gold += d.n; if (d.kind === 'gear') { Object.assign(e, wear(this.gear, d)); this.gold += e.gold; } this.out.push(e); }
+  take(o) { const d = o.d, e = { type: 'take', d, who: o.to }; if (!this.shared) { if (d.kind === 'gold') this.gold += d.n; if (d.kind === 'gear') { Object.assign(e, wear(this.gear, d)); this.gold += e.gold; } } this.out.push(e); }
   flush() { const o = this.out; this.out = []; return o; }
 }
