@@ -238,12 +238,12 @@ const drawRole = () => $('heroRole').textContent = CH().role();
   // the caravan trader: one piece per slot at the hero's level, paid in gold; the hunt record and the character are kept in step round every purchase
   function openShop() { keep(); body.classList.remove('show-skills', 'show-bag', 'show-maps', 'show-tree', 'show-who'); drawShop(); body.classList.add('show-shop'); sound.play('bag'); }
   function closeShop() { body.classList.remove('show-shop'); }
-  function drawShop() {
-    const H = CH(), os = offers(heroLevel(), H.gear); $('shopGold').textContent = `ทองของคุณ ${H.gold.toLocaleString('en')}`;
+  function drawShop(last = '') {
+    const H = CH(), os = offers(heroLevel(), H.gear); $('shopGold').textContent = `ทองของคุณ ${H.gold.toLocaleString('en')}${last ? ', ' + last : ''}`;
     $('shopList').innerHTML = os.map(o => { const can = o.up > 0 && H.gold >= o.price, why = o.up <= 0 ? 'ที่ใส่อยู่ดีพอแล้ว' : H.gold < o.price ? 'ทองไม่พอ' : `ดีขึ้น +${o.up}`; return `<li><span class="sl">${SLOTS[o.slot]}</span><div><h3>${o.n}<small>${RANKS[o.rank].n}</small></h3><p class="num"><span>พลัง +${o.pow}</span><span>${o.worn ? `ใส่อยู่ +${o.worn}` : 'ช่องว่าง'}</span><span class="${can ? 'ok' : 'no'}">${why}</span></p></div><button data-buy="${o.slot}" ${can ? '' : 'disabled'}>${o.price.toLocaleString('en')} ทอง</button></li>`; }).join('');
     $('shopList').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buyOne(b.dataset.buy));
   }
-  function buyOne(slot) { keep(); const r = buy(CH(), slot); if (!r.ok) return note(r.why === 'gold' ? 'ทองไม่พอ' : 'ที่ใส่อยู่ดีพอแล้ว'); if (farm) CH().toWar(farm.war); saveChar(); sound.play('gear'); fx.burst(pos, '#ffd060', 30, 1.8, { up: 5, g: -2, life: 1 }); note(`ซื้อ${r.offer.n}แล้ว พลัง +${r.offer.pow}`); drawShop(); }
+  function buyOne(slot) { keep(); const r = buy(CH(), slot); if (!r.ok) return note(r.why === 'gold' ? 'ทองไม่พอ' : 'ที่ใส่อยู่ดีพอแล้ว'); if (farm) CH().toWar(farm.war); saveChar(); sound.play('gear'); fx.burst(pos, '#ffd060', 30, 1.8, { up: 5, g: -2, life: 1 }); drawShop(`ซื้อ${r.offer.n}แล้ว พลัง +${r.offer.pow}`); }
   // the star reader: the class change at level 50, with the words she says before and after it
   const seerSay = () => CH().job ? `เจ้าคือ${CH().role()}แล้ว ดาวทั้งสิบดวงส่องให้เจ้า ไปให้ไกลกว่าที่ข้าเคยอ่านได้` : `ตอนนี้เจ้าระดับ ${heroLevel()} กลับมาหาข้าเมื่อถึงระดับ ${JOB_LEVEL} ข้าจะเปิดทางให้เจ้าเป็น${C().job2.role}`;
   function advance() { if (!CH().advance(heroLevel())) return false; saveChar(); const h = hero(), c = C().col; h.act = null; h.play('cast'); fx.flat('ring', pos, 4.4, c, 1.3, .16); fx.pillar(pos, c, 1.1, 7, 1.5); fx.burst(pos, C().col2, 90, 5, { up: 11, g: -3, life: 1.7, size: .24 }); fx.burst(pos, c, 60, 4, { up: 6, g: -2, life: 1.3, size: .2 }); sound.play('level'); drawRole(); drawDeck(); drawCard(); note(`เปลี่ยนอาชีพเป็น${CH().role()}แล้ว สกิลช่อง 9 และ 0 เปิด พลัง +25%`); feed(`${C().name} กลายเป็น${CH().role()}`, C().col2); return true; }
