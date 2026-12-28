@@ -18,6 +18,9 @@ export const ELEMENT = {
 };
 // a skill's element: its own (el) or its class's
 export const elementOf = (cls, s) => s?.el || (cls === 'moonseer' ? 'ice' : cls === 'zephyr' ? 'storm' : 'fire');
+// how each monster kind bleeds: col the dark blood thrown as drops and laid on the ground, r how wide the splat is when it falls
+export const GORE = { scuttler: { col: '#7a1610', r: .9 }, hound: { col: '#8c1812', r: 1.2 }, husk: { col: '#5c2a1a', r: 1.3 }, brute: { col: '#80160f', r: 2.2 }, boss: { col: '#9c1022', r: 3.6 } };
+export const goreOf = kind => GORE[kind] || GORE.scuttler;
 export const FX_KINDS = ['slam', 'slash', 'slash2', 'spikes', 'nova', 'dash', 'blink', 'aura', 'meteor', 'rain', 'pull', 'bolt', 'boomerang', 'beam', 'tornado', 'breath', 'lavaquake', 'eclipse', 'comet', 'lance', 'arrowstorm'];
 export const CLASSES = [
   {
