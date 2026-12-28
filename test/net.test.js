@@ -29,3 +29,10 @@ test('the roster: me first, then everyone on my map by level, then the other map
   assert.equal(t.here.length, 1); assert.deepEqual(t.away.map(a => [a.id, a.count]), [['rust', 3], ['frost', 2]]);
   const alone = roster(me, [], {}, names, 1); assert.equal(alone.here.length, 1); assert.deepEqual(alone.away, []);
 });
+
+test('others carry their kills and the roster shows them', () => {
+  const O = new Others(); O.absorb([{ id: 'g2', name: 'Bob', cls: 'zephyr', job: 1, level: 51, kills: 77, x: 0, z: 0, yaw: 0, run: 0, act: null, alive: true }], 'rust');
+  assert.equal(O.get('g2').kills, 77); O.absorb([{ id: 'g2', name: 'Bob', cls: 'zephyr', job: 1, level: 51, kills: 'no', x: 0, z: 0, yaw: 0, run: 0, act: null, alive: true }], 'rust'); assert.equal(O.get('g2').kills, 77, 'nonsense keeps the old count');
+  const r = roster({ name: 'Ann', cls: 'ironvow', job: 0, level: 3, map: 'rust', alive: true, kills: 9 }, O.list(), { rust: 2 }, {}, 2);
+  assert.deepEqual(r.here.map(p => [p.name, p.kills]), [['Ann', 9], ['Bob', 77]]);
+});

@@ -72,3 +72,16 @@ test('the server tells the field when a signature monster rises or falls, by id,
   assert.ok(s.m.some(row => row[0] === big.id && row[12] === 1), 'the row marks it'); assert.ok(s.m.some(row => row[0] !== big.id && row[12] === 0));
   r.hit('a', { x: big.x, z: big.z, r: .5, dmg: 1e7 }); r.tick(.05); assert.ok(r.snapshot('a').ev.some(e => e.type === 'sigdie' && e.id === big.id), 'its fall goes out by id');
 });
+
+test('players tell the server their kills and everyone sees them; a rare pickup is called out to the others on the map', () => {
+  const r = make(); r.join('a', { name: 'Ann', cls: 'ironvow' }); r.join('b', { name: 'Bob', cls: 'zephyr' }); r.join('c', { name: 'Cy', cls: 'moonseer' });
+  r.move('a', { map: 'field', x: 10, z: 0, yaw: 0, run: 0, alive: true, kills: 123 }); r.move('b', { map: 'field', x: 30, z: 0, yaw: 0, run: 0, alive: true, kills: 5 }); r.tick(.05);
+  assert.equal(r.snapshot('b').p.find(p => p.id === 'a').kills, 123); assert.equal(r.snapshot('a').p.find(p => p.id === 'b').kills, 5);
+  r.move('a', { kills: 'x' }); assert.equal(r.players.get('a').kills, 123, 'nonsense is ignored'); r.move('a', { kills: 130.7 }); assert.equal(r.players.get('a').kills, 130);
+  r.snapshot('a'); r.snapshot('b'); r.snapshot('c');
+  const W = r.wars.field; W.spawn('boss', 10, 1.5, { st: 'idle' }); r.hit('a', { x: 10, z: 1.5, r: 2.5, dmg: 1e9 }); run(r, 3);
+  const sa = r.snapshot('a'), sb = r.snapshot('b'), sc = r.snapshot('c');
+  const loot = sb.ev.filter(e => e.type === 'loot'); assert.ok(loot.length >= 1, 'Bob hears about the rare drop'); assert.ok(loot.every(e => e.who === 'Ann' && e.rank >= 2 && /[\u0E00-\u0E7F]/.test(e.n)), JSON.stringify(loot));
+  assert.ok(sa.ev.some(e => e.type === 'take' && e.d.kind === 'gear'), 'Ann took it'); assert.equal(sa.ev.filter(e => e.type === 'loot').length, 0, 'not told about her own');
+  assert.equal(sc.ev.filter(e => e.type === 'loot').length, 0, 'Cy in town hears nothing');
+});
