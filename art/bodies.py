@@ -1,0 +1,5 @@
+# The three hero bodies: real anatomy, pushed to heroic proportions.
+from lib import *
+def knight(): return Body({'cau-male': 1, 'u-male-maxmuscle-averageweight': 1, 'p-male-maxmuscle-averageweight': 1, 'h-male-maxmuscle-averageweight': .1}, seg={'thigh': 1.17, 'shin': 1.18, 'sp3>clav': (1.12, 1, 1), 'clav>arm': (1.24, 1, 1), 'arm': 1.03, 'fore': 1.04}, fat={'head': .90, 'hand': 1.1, 'arm': 1.08, 'fore': 1.08, 'sp1': (.88, 1, .90), 'sp2': (.95, 1, .96), 'hips': (.90, 1, .92), 'neck': 1.08, 'thigh': (.94, 1, .94)})
+def mage(): return Body({'asi-male': .35, 'cau-male': .65, 'u-male-averagemuscle-averageweight': 1, 'u-male-averagemuscle-minweight': .5, 'p-male-averagemuscle-averageweight': 1}, seg={'thigh': 1.1, 'shin': 1.11, 'sp3>clav': (1.05, 1, 1), 'clav>arm': (1.06, 1, 1), 'arm': 1.03, 'fore': 1.04}, fat={'head': .94, 'hand': 1.02})
+def archer(): return Body({'asi-female': .5, 'cau-female': .5, 'u-female-averagemuscle-averageweight': .4, 'u-female-averagemuscle-minweight': .6, 'p-female-averagemuscle-averageweight': .5, 'p-female-averagemuscle-minweight': .5}, seg={'thigh': 1.12, 'shin': 1.13, 'arm': 1.02, 'fore': 1.04}, fat={'head': .95})

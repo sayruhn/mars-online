@@ -9,52 +9,52 @@ export const LABEL = { KeyH: 'H', KeyJ: 'J', KeyK: 'K', KeyL: 'L', KeyY: 'Y', Ke
 // fx: how it looks and lands. mp = mana, cd = seconds, act = body movement.
 export const CLASSES = [
   {
-    id: 'ironvow', mark: 'A', name: 'ไอรอนวาว', en: 'Ironvow', role: 'นักรบเตาหลอม', stat: 'พลังกาย', col: '#ff7a2c', speed: 5.4,
-    about: 'อัศวินที่หลอมเตาไฟไว้กลางอก ยิ่งสู้นานเกราะยิ่งร้อน ถือค้อนด้ามยาวที่ใช้ทั้งทุบและกวาด',
-    look: 'ไหล่ซ้ายเป็นทั่งตีเหล็ก ปล่องไฟคู่ที่หลัง หมวกทรงเตาเผา', bars: { 'รับดาเมจ': 95, 'ประชิด': 90, 'ความเร็ว': 40, 'เวท': 20 },
+    id: 'ironvow', name: 'ไอรอนวาว', en: 'Ironvow', role: 'นักดาบ', stat: 'พลังกาย', col: '#ff3a1c', col2: '#ffb24a', icon: 'swords', speed: 5.6,
+    about: 'อัศวินเกราะมังกรแดง ถือดาบคริสตัลเพลิงสองมือ เปิดทางกลางวงศัตรูแล้วกวาดทิ้งทั้งฝูง',
+    look: 'หมวกเขาอสูร เกราะแดงดำขลิบทอง ปีกลาวา', bars: { 'รับดาเมจ': 92, 'ประชิด': 96, 'ความเร็ว': 48, 'เวท': 25 },
     skills: [
-      { n: 'ทุบเตา', act: 'smash', fx: 'slam', r: 3.4, mp: 4, cd: .7, icon: 'slam', d: 'ทุบพื้นตรงหน้า' },
-      { n: 'กวาดเพลิง', act: 'sweep', fx: 'slash', r: 3.6, mp: 6, cd: .8, icon: 'slash', d: 'กวาดรอบตัวครึ่งวง' },
-      { n: 'ตะปูแผ่นดิน', act: 'smash', fx: 'spikes', r: 10, mp: 10, cd: 2, icon: 'spikes', d: 'เหล็กแหลมผุดเป็นแนวยาว' },
-      { n: 'เตาแตก', act: 'smash', fx: 'nova', r: 6, mp: 18, cd: 5, icon: 'nova', d: 'ระเบิดไฟรอบตัว' },
-      { n: 'พุ่งชน', act: 'charge', fx: 'dash', r: 7, mp: 6, cd: 2, icon: 'dash', d: 'ชนเปิดทาง' },
-      { n: 'เกราะหลอม', act: 'cast', fx: 'aura', r: 6, mp: 12, cd: 9, icon: 'aura', d: 'เกราะร้อนจัด 6 วินาที' },
-      { n: 'ค้อนฟ้า', act: 'cast', fx: 'meteor', r: 5, mp: 24, cd: 8, icon: 'meteor', d: 'ก้อนเหล็กแดงตกใส่เป้า' },
-      { n: 'คำสาบาน', act: 'cast', fx: 'pull', r: 7, mp: 10, cd: 6, icon: 'pull', d: 'ดูดศัตรูเข้าหาตัว' }],
+      { n: 'ผ่าลาวา', act: 'smash', fx: 'slam', r: 3.4, mp: 4, cd: .7, icon: 'slam', d: 'ฟันดาบคู่ลงพื้น ลาวาแตกรอบจุดที่ฟัน' },
+      { n: 'กวาดเพลิง', act: 'sweep', fx: 'slash', r: 3.8, mp: 6, cd: .8, icon: 'slash', d: 'หมุนตัวกวาดดาบคู่รอบตัว' },
+      { n: 'เขี้ยวแผ่นดิน', act: 'smash', fx: 'spikes', r: 10, mp: 10, cd: 2, icon: 'spikes', d: 'หินแหลมผุดเป็นแนวยาว' },
+      { n: 'มังกรระเบิด', act: 'cast', fx: 'nova', r: 6.5, mp: 18, cd: 5, icon: 'nova', d: 'ระเบิดไฟรอบตัว' },
+      { n: 'พุ่งแทง', act: 'charge', fx: 'dash', r: 7, mp: 6, cd: 2, icon: 'dash', d: 'พุ่งทะลุแถวศัตรู' },
+      { n: 'เลือดมังกร', act: 'cast', fx: 'aura', r: 6, mp: 12, cd: 9, icon: 'aura', d: 'ออร่าเพลิงคลุมตัว 6 วินาที' },
+      { n: 'อุกกาบาตเพลิง', act: 'cast', fx: 'meteor', r: 5, mp: 24, cd: 8, icon: 'meteor', d: 'หินไฟตกใส่กลางฝูง' },
+      { n: 'เสียงคำราม', act: 'cast', fx: 'pull', r: 7, mp: 10, cd: 6, icon: 'pull', d: 'ดูดศัตรูเข้าหาตัวแล้วระเบิด' }],
   },
   {
-    id: 'moonseer', mark: 'B', name: 'มูนเซียร์', en: 'Moonseer', role: 'ผู้บังคับดวงจันทร์', stat: 'ปัญญา', col: '#7fc4ff', speed: 5.6,
-    about: 'นักเวทที่ไม่ถือไม้เท้า อาวุธคือหินจันทร์ 2 ก้อนที่โคจรรอบตัว ลอยเหนือพื้น ไม่เคยเผยใบหน้า',
-    look: 'มงกุฎเสี้ยวจันทร์ หน้ากากกระเบื้อง ชุดคลุมสีกระดูกทับน้ำเงินคราม', bars: { 'รับดาเมจ': 30, 'ประชิด': 15, 'ความเร็ว': 50, 'เวท': 98 },
+    id: 'moonseer', name: 'มูนเซียร์', en: 'Moonseer', role: 'นักเวท', stat: 'ปัญญา', col: '#3f9bff', col2: '#b8f0ff', icon: 'moon', speed: 5.4,
+    about: 'จอมเวทเกราะน้ำเงินทอง ถือคทาผลึกน้ำแข็ง เรียกดวงจันทร์และดาวตกลงมาถล่มทั้งลาน',
+    look: 'หมวกเขาจันทร์เสี้ยว ชุดศึกปักทอง ปีกผลึกน้ำแข็ง', bars: { 'รับดาเมจ': 38, 'ประชิด': 20, 'ความเร็ว': 50, 'เวท': 98 },
     skills: [
       { n: 'เศษดาว', act: 'point', fx: 'bolt', num: 1, r: 14, mp: 3, cd: .45, icon: 'bolt', d: 'ยิงเศษดาวไปข้างหน้า' },
-      { n: 'พัดน้ำแข็ง', act: 'point', fx: 'bolt', num: 5, r: 10, mp: 9, cd: 1.2, icon: 'fan', d: 'ยิงน้ำแข็ง 5 แฉก' },
-      { n: 'หลุมจันทร์', act: 'cast', fx: 'pull', r: 6, far: 6, mp: 14, cd: 4, icon: 'pull', d: 'แรงดึงดูดรวบศัตรู' },
-      { n: 'จันทร์ถล่ม', act: 'cast', fx: 'meteor', r: 5.5, mp: 22, cd: 6, icon: 'meteor', d: 'ดวงจันทร์ตกใส่เป้า' },
+      { n: 'พัดน้ำแข็ง', act: 'point', fx: 'bolt', num: 5, r: 10, mp: 9, cd: 1.2, icon: 'fan', d: 'ยิงผลึกน้ำแข็ง 5 แฉก' },
+      { n: 'หลุมจันทร์', act: 'cast', fx: 'pull', r: 6, far: 6, mp: 14, cd: 4, icon: 'pull', d: 'แรงดึงดูดรวบศัตรูแล้วระเบิด' },
+      { n: 'จันทร์ถล่ม', act: 'cast', fx: 'meteor', r: 5.5, mp: 22, cd: 6, icon: 'meteor', d: 'ดวงจันทร์ตกใส่กลางฝูง' },
       { n: 'ก้าวเงา', act: 'charge', fx: 'blink', r: 7, mp: 8, cd: 2, icon: 'dash', d: 'หายตัวไปข้างหน้า' },
-      { n: 'วงโคจร', act: 'cast', fx: 'aura', r: 6, mp: 14, cd: 9, icon: 'aura', d: 'หินจันทร์หมุนคุ้มกัน' },
+      { n: 'ม่านจันทรา', act: 'cast', fx: 'aura', r: 6, mp: 14, cd: 9, icon: 'aura', d: 'ม่านเวทคุ้มกัน 6 วินาที' },
       { n: 'ฝนดาวตก', act: 'cast', fx: 'rain', num: 12, r: 6, mp: 28, cd: 8, icon: 'rain', d: 'ดาวตกทั้งบริเวณ' },
-      { n: 'ลำแสงคราส', act: 'point', fx: 'beam', r: 13, mp: 16, cd: 4, icon: 'beam', d: 'ลำแสงทะลุเป็นเส้นตรง' }],
+      { n: 'ลำแสงคราส', act: 'point', fx: 'beam', r: 13, mp: 16, cd: 4, icon: 'beam', d: 'ลำแสงทะลุทั้งแถว' }],
   },
   {
-    id: 'dustrunner', mark: 'C', name: 'ดัสต์รันเนอร์', en: 'Dustrunner', role: 'นักล่าทะเลทราย', stat: 'ความไว', col: '#4fe0b8', speed: 6.6,
-    about: 'พรานรับจ้างที่วิ่งข้ามพายุฝุ่น ขว้างกงจักรคู่แล้วรับกลับกลางอากาศ เร็วที่สุดใน 3 อาชีพ',
-    look: 'แว่นกันฝุ่นเรืองแสง ผ้าพันคอยาวสีสนิมทองแดง กงจักรวงใหญ่ 2 มือ', bars: { 'รับดาเมจ': 45, 'ประชิด': 65, 'ความเร็ว': 98, 'เวท': 35 },
+    id: 'zephyr', name: 'เซเฟียร์', en: 'Zephyr', role: 'นักธนู', stat: 'ความไว', col: '#35d873', col2: '#f2ffb0', icon: 'bow', speed: 6.4,
+    about: 'พรานเอลฟ์แห่งสวนลอยฟ้า คันธนูทองยิงศรลมได้ทีละฝูง เร็วที่สุดใน 3 อาชีพ',
+    look: 'มงกุฎปีกนก เกราะใบไม้เขียวงาช้าง ปีกขนนกแสง', bars: { 'รับดาเมจ': 45, 'ประชิด': 40, 'ความเร็ว': 98, 'เวท': 60 },
     skills: [
-      { n: 'กงจักรคู่', act: 'throw', fx: 'boomerang', num: 2, r: 9, mp: 3, cd: .6, icon: 'disc', d: 'ขว้างแล้ววนกลับ' },
-      { n: 'เฉือนลม', act: 'sweep', fx: 'slash2', r: 3, mp: 4, cd: .5, icon: 'slash', d: 'ฟันไขว้ 2 จังหวะ' },
-      { n: 'พายุฝุ่น', act: 'cast', fx: 'tornado', r: 11, mp: 12, cd: 4, icon: 'tornado', d: 'ลมหมุนเคลื่อนไปข้างหน้า' },
-      { n: 'ร้อยใบมีด', act: 'spin', fx: 'bolt', num: 14, ring: true, r: 9, mp: 18, cd: 5, icon: 'nova', d: 'กงจักรพุ่งรอบทิศ' },
-      { n: 'ไถลทราย', act: 'charge', fx: 'dash', r: 8, mp: 4, cd: 1.2, icon: 'dash', d: 'พุ่งผ่านศัตรู' },
-      { n: 'ตาเหยี่ยว', act: 'cast', fx: 'aura', r: 6, mp: 10, cd: 9, icon: 'aura', d: 'ไวขึ้น 6 วินาที' },
-      { n: 'ฝนกงจักร', act: 'throw', fx: 'rain', num: 14, r: 5, mp: 24, cd: 7, icon: 'rain', d: 'กงจักรตกจากฟ้า' },
-      { n: 'กับดักทราย', act: 'smash', fx: 'spikes', ring: true, r: 4, mp: 10, cd: 4, icon: 'spikes', d: 'หนามผุดล้อมตัว' }],
+      { n: 'ศรลม', act: 'shoot', fx: 'bolt', num: 1, r: 15, mp: 3, cd: .5, icon: 'bolt', d: 'ยิงศรลมตรงหน้า' },
+      { n: 'ศรพัด', act: 'shoot', fx: 'bolt', num: 7, r: 11, mp: 8, cd: 1, icon: 'fan', d: 'ยิงทีเดียว 7 ดอก' },
+      { n: 'พายุใบไม้', act: 'cast', fx: 'tornado', r: 11, mp: 12, cd: 4, icon: 'tornado', d: 'ลมหมุนเคลื่อนไปข้างหน้า' },
+      { n: 'ศรรอบทิศ', act: 'spin', fx: 'bolt', num: 16, ring: true, r: 9, mp: 18, cd: 5, icon: 'nova', d: 'ศรพุ่งรอบตัว 16 ดอก' },
+      { n: 'ก้าวสายลม', act: 'charge', fx: 'dash', r: 8, mp: 4, cd: 1.2, icon: 'dash', d: 'พุ่งผ่านศัตรู' },
+      { n: 'พรแห่งลม', act: 'cast', fx: 'aura', r: 6, mp: 10, cd: 9, icon: 'aura', d: 'ไวขึ้น 6 วินาที' },
+      { n: 'ฝนธนู', act: 'rise', fx: 'rain', num: 16, r: 5.5, mp: 24, cd: 7, icon: 'rain', d: 'ศรแสงตกจากฟ้าเต็มลาน' },
+      { n: 'ป่าหนาม', act: 'cast', fx: 'spikes', ring: true, r: 4.5, mp: 10, cd: 4, icon: 'spikes', d: 'หนามผุดล้อมตัว' }],
   }];
 export const ITEMS = [
   { n: 'น้ำบ่ออาร์เซีย', d: 'ฟื้นชีวิต', kind: 'hp', cd: 4 }, { n: 'ยาดวงจันทร์', d: 'ฟื้นมานา', kind: 'mp', cd: 4 },
   { n: 'เหล้าพายุ', d: 'วิ่งเร็ว 6 วินาที', kind: 'haste', cd: 10 }, { n: 'หินกลับเมือง', d: 'กลับกลางลาน', kind: 'home', cd: 3 }];
-// Refining steps: heat drives the glow, ring shows the floating shards on the back.
-export const TIERS = [{ n: '+0', heat: 0, ring: 0 }, { n: '+5', heat: .38, ring: 0 }, { n: '+9', heat: .8, ring: 0 }, { n: '+13', heat: 1.15, ring: 1 }];
+// Refining steps. heat: fire on the metal, glow: light inside crystals and wings, aura: fire, ring and sparks round the body.
+export const TIERS = [{ n: '+0', heat: 0, glow: .35, aura: .18 }, { n: '+7', heat: .04, glow: .45, aura: .45 }, { n: '+11', heat: .09, glow: .55, aura: .72 }, { n: '+15', heat: .15, glow: .66, aura: 1 }];
 
 export const PLACES = [
   { id: 'well', no: 1, n: 'บ่อน้ำแข็งอาร์เซีย', d: 'กลางเมือง จุดเกิดและจุดนัดพบ', at: [0, 0], h: 8.5 },

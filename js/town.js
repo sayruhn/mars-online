@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Bake, surf, glowMat, hdr, shell, lathe, loft, box, tube, rock, wedge, extrude, archPts, crescent, fbm, rng, smooth, clamp, lerp, TIME } from './kit.js';
 import { PLACES, PEOPLE } from './data.js';
-import { makePerson } from './heroes.js';
+import { makePerson } from './people.js';
 const PI = Math.PI, sin = Math.sin, cos = Math.cos;
 const BAS = '#4a4244', OX = '#8a5540', BONE = '#b8a184', IRON = '#55525a', COP = '#b8703f', VER = '#4f9080', WOOD = '#5c3f2d', DARK = '#1a1516';
 const FIRE = hdr('#ff7426', 5), WARM = hdr('#ffb25a', 4), ICE = hdr('#6cc4ff', 4), GREEN = hdr('#6dffb0', 3), VIO = hdr('#b69aff', 4);
