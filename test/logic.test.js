@@ -13,7 +13,8 @@ test('walking follows the camera after it turns', () => { const [x, z] = turn([0
 test('number row: 1 to 9 then 0 are skill slots 1 to 10, N M , . are items, the old letters do nothing', () => {
   '1234567890'.split('').forEach((k, i) => assert.deepEqual(actionFor('Digit' + k), { type: 'skill', slot: i }));
   ['KeyN', 'KeyM', 'Comma', 'Period'].forEach((k, i) => assert.deepEqual(actionFor(k), { type: 'item', slot: i }));
-  ['KeyH', 'KeyJ', 'KeyL', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP'].forEach(k => assert.equal(actionFor(k), null)); // K now opens the skill window
+  ['KeyH', 'KeyJ', 'KeyL', 'KeyY', 'KeyU', 'KeyI', 'KeyO'].forEach(k => assert.equal(actionFor(k), null)); // K opens the skill window, P the power tree
+  assert.deepEqual(actionFor('KeyP'), { type: 'tree' });
 });
 test('mouse aim: the point under the cursor, held within range, and the way to face', () => {
   let a = pointAim(0, 0, 3, 4, 13, 1); near(a.x, 3); near(a.z, 4); near(a.yaw, Math.atan2(3, 4)); near(a.d, 5);
