@@ -7,7 +7,7 @@ const circ = (S, x, z, r) => S.push({ x, z, r }), obb = (S, x, z, w, d, a = 0) =
 
 // edge: radius of the walkable ground. gate: where the hero comes in. throne: the boss. rifts: cracks (x0 z0 x1 z1 x2 z2 width). road: points from the gate to the throne.
 // walls: (x, z, width, height, angle, arch). pillars: (x, z, height, size, angle, lean). seed: the camp layout. hill, relief, dune: the shape of the ground. camps0: the first camps by the road. mix: the packs, boss: the court.
-export function makeLand({ id, edge, gate, throne, rifts, road: ROAD, walls, pillars, seed, hill = [4, 8], relief = 1, dune = 0, camps0, mix, boss }) {
+export function makeLand({ id, edge, gate, throne, rifts, road: ROAD, walls, pillars, seed, hill = [4, 8], relief = 1, dune = 0, camps0, mix, boss, graves = [40, 34], spires = false }) {
   const EDGE = edge, GATE = gate, THRONE = throne, RIFTS = rifts, WALLS = walls, PILLARS = pillars;
   const lava = (x, z) => { const j = (fbm(x * .22 + 3, z * .22, 3) - .5) * 5; let k = 0; for (const [a, b, c, d, e, f, w] of RIFTS) k = Math.max(k, 1 - smooth(w * .55, w * 1.9, Math.min(near2(x + j, z - j, a, b, c, d), near2(x + j, z - j, c, d, e, f)))); return k; };
   const road = (x, z) => { let d = 99; for (let i = 0; i < ROAD.length - 1; i++) d = Math.min(d, near2(x, z, ...ROAD[i], ...ROAD[i + 1])); return Math.max(1 - smooth(2.6, 5.2, d + (fbm(x * .3, z * .3, 3) - .5) * 3.4), 1 - smooth(9, 13, Math.hypot(x - THRONE.x, z - THRONE.z) + (fbm(x * .3, z * .3, 3) - .5) * 4)); };
@@ -16,8 +16,19 @@ export function makeLand({ id, edge, gate, throne, rifts, road: ROAD, walls, pil
   function fireSolids(S = []) { for (const [a, b, c, d, e, f, w] of RIFTS) for (const [x0, z0, x1, z1] of [[a, b, c, d], [c, d, e, f]]) { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 1.2); for (let i = 0; i <= n; i++) { const x = lerp(x0, x1, i / n), z = lerp(z0, z1, i / n); let bx = x, bz = z, best = 0; for (let k = 0; k < 24; k++) { const px = x + (k % 5 - 2) * .9, pz = z + (Math.floor(k / 5) - 2) * .9, v = lava(px, pz); if (v > best) { best = v; bx = px; bz = pz; } } if (best > .85 && w > 1) circ(S, bx, bz, w * .62); } } return S; }
   function wallSolids(S = []) { for (const [x, z, w, , a, hole] of WALLS) if (hole) { const q = (w - hole) / 2, o = (hole + q) / 2; for (const s of [-1, 1]) obb(S, x + cos(a) * o * s, z - sin(a) * o * s, q, 1.2, a); } else obb(S, x, z, w, 1.2, a); return S; }
   function pillarSolids(S = []) { for (const [x, z, , s = 1] of PILLARS) circ(S, x, z, .95 * s); return S; }
-  // everything the server knows blocks the way (the browser adds its loose rocks and trees on top)
-  const solids = () => pillarSolids(wallSolids(fireSolids()));
+  // the loose things that block the way: graves in rows by the old wall, dead trees, big rocks and (on a cold or starlit map) crystal spires. Seeded, so the browser draws them where the server blocks
+  let SC = null;
+  function scatter() {
+    if (SC) return SC; const R = rng(seed + 7), S = pillarSolids(wallSolids(fireSolids())), out = { graves: [], trees: [], rocks: [], spires: [] }, near = (x, z, pad) => S.some(s => Math.hypot(s.x - x, s.z - z) < (s.r || 5) + pad), take = (o, x, z, r) => { o.x = x; o.z = z; S.push({ x, z, r }); return o; };
+    if (spires) { for (let i = 0, n = 0; i < 600 && n < 34; i++) { const a = R() * 6.283, r = 12 + Math.sqrt(R()) * 62, x = sin(a) * r, z = cos(a) * r; if (road(x, z) > .05 || lava(x, z) > .05 || Math.hypot(x - THRONE.x, z - THRONE.z) < 19 || Math.hypot(x - GATE.x, z - GATE.z) < 12 || near(x, z, 3)) continue; n++; const s = .8 + R() * .9; out.spires.push(take({ h: 3.5 + R() * 4.5, s }, x, z, 1.15 * s)); } for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + .3, x = THRONE.x + sin(a) * 21, z = THRONE.z + cos(a) * 21; if (road(x, z) > .05 || lava(x, z) > .05) continue; out.spires.push(take({ h: 5 + (i % 3) * 2, s: 1.1 }, x, z, 1.15 * 1.1)); } }
+    for (let i = 0; i < 26; i++) { const x = graves[0] + (i % 6) * 3.1 + (R() - .5) * 1.2, z = graves[1] - Math.floor(i / 6) * 3.8 + (R() - .5) * 1.4, h = 1.1 + R() * .9; if (Math.hypot(x, z) > EDGE - 4 || lava(x, z) > .1) continue; out.graves.push(take({ h }, x, z, .4)); }
+    for (let i = 0, n = 0; i < 400 && n < 46; i++) { const a = R() * 6.283, r = 14 + Math.sqrt(R()) * 66, x = sin(a) * r, z = cos(a) * r; if (road(x, z) > .05 || lava(x, z) > .02 || Math.hypot(x - THRONE.x, z - THRONE.z) < 19 || Math.hypot(x - GATE.x, z - GATE.z) < 10 || near(x, z, 2.5)) continue; n++; out.trees.push(take({ s: .85 + R() * .75, a: R() * 6 }, x, z, .4)); }
+    for (let i = 0, k = 0; i < 700 && k < 70; i++) { const a = R() * 6.283, r = 10 + Math.sqrt(R()) * 64, x = sin(a) * r, z = cos(a) * r; if (road(x, z) > .1 || Math.hypot(x - THRONE.x, z - THRONE.z) < 17 || Math.hypot(x, z - GATE.z) < 9 || near(x, z, 2.4)) continue; k++; const s = .8 + R() * 1.3; out.rocks.push(take({ s }, x, z, s * .95)); }
+    return SC = out;
+  }
+  function scatterSolids(S = []) { const o = scatter(); for (const p of o.spires) circ(S, p.x, p.z, 1.15 * p.s); for (const g of o.graves) circ(S, g.x, g.z, .4); for (const t of o.trees) circ(S, t.x, t.z, .4); for (const r of o.rocks) circ(S, r.x, r.z, r.s * .95); return S; }
+  // everything the server knows blocks the way: fire rows, walls, pillars and the scatter (the browser adds only small cosmetic stones on top)
+  const solids = () => scatterSolids(pillarSolids(wallSolids(fireSolids())));
   // where the packs live: spread out, off the road mouth, away from fire. On a phone every pack is lighter.
   function layCamps(touch = false, R = rng(seed)) {
     const lite = m => touch ? Object.fromEntries(Object.entries(m).map(([k, n]) => [k, Math.max(1, Math.round(n * .6))])) : m;
@@ -25,7 +36,7 @@ export function makeLand({ id, edge, gate, throne, rifts, road: ROAD, walls, pil
     camps.push({ x: THRONE.x, z: THRONE.z, r: 9.5, mix: lite(boss), refill: 40, boss: true }); for (const [x, z] of camps0) camps.push({ x, z, r: 6.5, mix: lite(mix[camps.length % 2]) }); for (let i = 0; i < 3000 && camps.length < 24; i++) { const a = R() * 6.283, r = Math.sqrt(R()) * (EDGE - 8), x = sin(a) * r, z = cos(a) * r; if (free(x, z, 7)) camps.push({ x, z, r: 7, mix: lite(mix[camps.length % 4]) }); }
     return camps;
   }
-  return { id, EDGE, GATE, THRONE, RIFTS, WALLS, PILLARS, lava, road, height, fireSolids, wallSolids, pillarSolids, solids, layCamps };
+  return { id, EDGE, GATE, THRONE, RIFTS, WALLS, PILLARS, lava, road, height, fireSolids, wallSolids, pillarSolids, scatter, scatterSolids, solids, layCamps };
 }
 
 // Rustbone Field: the burnt plain outside the north gate. Ruins of an older war, a giant's ribs, cracks of fire, the Rust King's court.
@@ -43,7 +54,7 @@ export const FROST = makeLand({ id: 'frost', edge: 80, gate: { x: 0, z: 70 }, th
   road: [[0, 82], [0, 60], [6, 44], [-2, 28], [-10, 12], [-18, -6], [-26, -24], [-30, -40]],
   walls: [[18, 48, 8, 4.2, .4, 2.4], [-26, 44, 9, 5, -.5], [48, 10, 8, 4.6, 1.2, 2.6], [-48, 12, 9, 5.2, 1.6], [28, -10, 7, 3.8, .8], [-6, -56, 8, 4.6, .3, 2.6], [56, -34, 8, 4.4, 1], [-58, -40, 7, 4, .6], [10, 26, 6, 3.4, -.3]],
   pillars: [[20, 34, 8.2], [26, 28, 2.6], [-36, 26, 7], [-40, 20, 2.4], [52, 30, 6.4, 1, 0, .06], [-12, 6, 7.8], [-8, 0, 2.6], [38, -48, 6.8], [-50, 40, 6], [-54, 46, 2.2], [8, -36, 7.2], [60, 6, 2.8], [-66, -6, 6.2], [30, 56, 2.6]],
-  seed: 71331, hill: [40, 17], relief: 1.5, dune: 2.4, camps0: [[4, 42], [-4, 24], [-14, 4]],
+  seed: 71331, hill: [40, 17], relief: 1.5, dune: 2.4, graves: [46, -14], spires: true, camps0: [[4, 42], [-4, 24], [-14, 4]],
   mix: [{ hound: 22, scuttler: 8 }, { husk: 18, hound: 8 }, { scuttler: 20, brute: 2 }, { husk: 14, brute: 3, hound: 4 }], boss: { boss: 1, brute: 5, husk: 14, hound: 6 } });
 
 // Starfall Chasm: the crater south of the city where a star fell long ago. Violet crystal grown from the star's dust, cracks that breathe its light, the Starfall Warlord's court. Steep broken ground, the heaviest packs, giants in every camp.
@@ -52,9 +63,9 @@ export const STAR = makeLand({ id: 'star', edge: 84, gate: { x: 0, z: 74 }, thro
   road: [[0, 86], [0, 62], [-6, 46], [2, 30], [10, 14], [14, -4], [20, -22], [26, -40]],
   walls: [[-20, 50, 9, 5, .4, 2.6], [22, 52, 8, 4.4, -.5], [-44, 24, 8, 4.6, 1.5, 2.4], [40, 14, 9, 5.2, 1.1], [-12, 6, 7, 3.8, -.3], [52, -40, 8, 4.6, .7, 2.6], [-28, -50, 8, 4.4, .9], [-60, -22, 7, 4, 1.3], [8, -46, 6, 3.4, -.6], [30, 30, 7, 3.8, .2]],
   pillars: [[-16, 34, 8.4], [-22, 28, 2.6], [30, 24, 7.2], [34, 18, 2.4], [-40, 8, 6.6, 1, 0, .07], [6, -2, 8], [2, -8, 2.6], [-14, -36, 7], [48, 40, 6.2], [54, 46, 2.2], [40, -24, 7.4], [-62, 14, 2.8], [-50, -42, 6.4], [-30, 60, 2.6], [62, 8, 6.8]],
-  seed: 55817, hill: [23, 61], relief: 1.8, dune: 3.2, camps0: [[-4, 46], [6, 28], [10, 8]],
+  seed: 55817, hill: [23, 61], relief: 1.8, dune: 3.2, graves: [52, 44], spires: true, camps0: [[-4, 46], [6, 28], [10, 8]],
   mix: [{ brute: 5, husk: 14, hound: 4 }, { hound: 20, brute: 3 }, { husk: 16, scuttler: 10, brute: 3 }, { brute: 6, hound: 10, husk: 8 }], boss: { boss: 1, brute: 8, husk: 12, hound: 8 } });
 
 export const LANDS = { rust: RUST, frost: FROST, star: STAR };
 // Rustbone Field by name, as the first version of the game exported it
-export const { EDGE, GATE, THRONE, RIFTS, WALLS, PILLARS, lava, road, height, fireSolids, wallSolids, pillarSolids, solids, layCamps } = RUST;
+export const { EDGE, GATE, THRONE, RIFTS, WALLS, PILLARS, lava, road, height, fireSolids, wallSolids, pillarSolids, scatter, solids, layCamps } = RUST;
