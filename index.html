@@ -20,6 +20,7 @@
   <nav id="pick" aria-label="เลือกตัวละคร"></nav>
   <article id="card"></article>
   <div id="tiers" role="group" aria-label="ระดับตีบวก"></div>
+  <label id="nameBox">ชื่อในโลกออนไลน์ <input id="name" maxlength="16" placeholder="ตั้งชื่อ" autocomplete="off"></label>
   <div id="start"><button id="hunt" class="main">ออกล่า <kbd>G</kbd></button><button id="go">เข้าเมือง <kbd>Enter</kbd></button></div>
   <p class="hint keys"><kbd>A</kbd><kbd>D</kbd> เปลี่ยนตัว <kbd>W</kbd><kbd>S</kbd> ตีบวก <kbd>Q</kbd><kbd>E</kbd> หมุน <kbd>1</kbd>-<kbd>0</kbd> ลองสกิล</p>
 </section>
@@ -27,6 +28,8 @@
 <section id="hud" class="ui">
   <div id="hero"><i id="heroEmblem" aria-hidden="true"></i><div class="who"><b id="heroName"></b><span id="heroRole"></span></div><b id="heroLv" title="ระดับ">1</b><div class="bar hp"><i id="hpBar"></i><span id="hpT">ชีวิต 100 / 100</span></div><div class="bar mp"><i id="mpBar"></i><span id="mpT">มานา 100 / 100</span></div><div class="bar xp"><i id="xpBar"></i><span id="xpT">EXP 0%</span></div><p id="pts" role="status"></p></div>
   <div id="where"><b id="placeName">ป้อมอาร์เซีย</b><span id="placeInfo"></span></div>
+  <div id="online" role="status"></div>
+  <input id="chat" maxlength="120" placeholder="พิมพ์แล้วกด Enter ส่ง, Esc ปิด" autocomplete="off">
   <div id="menu"><button id="bHero">ตัวละคร <kbd>C</kbd></button><button id="bTour">ชมเมือง <kbd>T</kbd></button><button id="bSkills">สกิล <kbd>K</kbd></button><button id="bBag">ของ <kbd>B</kbd></button><button id="bField">ออกล่า <kbd>G</kbd></button><button id="bSound" title="เปิดหรือปิดเสียง">เสียง เปิด</button></div>
   <canvas id="map" width="300" height="300" aria-label="แผนที่เมือง"></canvas>
   <div id="tally"><p><span>พลัง</span><b id="might">100</b></p><p><span>ฆ่าแล้ว</span><b id="kills">0</b></p><p><span>ทอง</span><b id="gold">0</b></p></div>

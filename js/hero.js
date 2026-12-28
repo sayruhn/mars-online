@@ -40,7 +40,8 @@ export class Hero {
   setTier(t) { this.tier = t; }
   show(v) { this.root.visible = v; this.aura.show(v); }
   get busy() { return !!this.act; }
-  play(name) { const a = name === 'roll' ? ROLL : name === 'die' ? DIE : this.cfg.acts[name] || this.cfg.acts.cast; this.act = a; this.at = 0; if (!a.roll && !a.die) this.aura.flare = Math.max(this.aura.flare, name === 'cast' || name === 'rise' ? 1 : .45); return a.T * a.hit * 1000; }
+  get actName() { return this.act ? this.an : null; }
+  play(name) { const a = name === 'roll' ? ROLL : name === 'die' ? DIE : this.cfg.acts[name] || this.cfg.acts.cast; this.act = a; this.at = 0; this.an = (typeof name === 'string' ? name : 'cast') + '#' + ((this.seq = ((this.seq || 0) + 1) % 100));  if (!a.roll && !a.die) this.aura.flare = Math.max(this.aura.flare, name === 'cast' || name === 'rise' ? 1 : .45); return a.T * a.hit * 1000; }
   update(dt, t, vel) {
     const R = this.rig, c = this.cfg, sp = vel.length(), go = clamp(sp / 3.2); this.run = lerp(this.run, go, 1 - Math.exp(-dt * 11)); this.phase += dt * clamp(sp / c.step, .55, 1.6); const run = this.run, a = this.act; let u = 1, roll = 0;
     if (a) { this.at += dt / a.T; u = this.at; if (u >= 1) { if (a.die) u = this.at = 1; else this.act = null; } }
