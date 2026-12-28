@@ -12,7 +12,8 @@ export const KINDS = {
 const CALLS = [{ husk: 8 }, { husk: 6, brute: 2 }];
 export const SLOTS = { weapon: 'อาวุธ', armor: 'เกราะ', wing: 'ปีก', ring: 'แหวน' };
 export const RANKS = [{ n: 'ธรรมดา', col: '#d8d2c4', k: 1 }, { n: 'เวท', col: '#6fa8ff', k: 1.4 }, { n: 'หายาก', col: '#ffd84a', k: 2 }, { n: 'ตำนาน', col: '#ff7a2a', k: 3 }];
-const NAMES = { weapon: ['คมเหล็กค้างคืน', 'เขี้ยวเถ้า', 'ดาวตกคมเดียว', 'คำสาบานสุดท้าย'], armor: ['เปลือกสนิม', 'เกราะไฟมอด', 'กระดูกราชา', 'หัวใจโอลิมปัส'], wing: ['ปีกฝุ่น', 'ปีกถ่านแดง', 'ปีกพายุดำ', 'ปีกสุริยคราส'], ring: ['ห่วงโซ่ขาด', 'แหวนตาเถ้า', 'วงโคจรโฟบอส', 'ตราเจ้าสนิม'] };
+// the gear names of the first map, rank by rank; every map carries its own table in maps.js
+export const NAMES = { weapon: ['คมเหล็กค้างคืน', 'เขี้ยวเถ้า', 'ดาวตกคมเดียว', 'คำสาบานสุดท้าย'], armor: ['เปลือกสนิม', 'เกราะไฟมอด', 'กระดูกราชา', 'หัวใจโอลิมปัส'], wing: ['ปีกฝุ่น', 'ปีกถ่านแดง', 'ปีกพายุดำ', 'ปีกสุริยคราส'], ring: ['ห่วงโซ่ขาด', 'แหวนตาเถ้า', 'วงโคจรโฟบอส', 'ตราเจ้าสนิม'] };
 
 // A saved record (from the browser or a server) can be old or broken: keep only what makes sense. Used by the hunt and by the character.
 export const cleanSave = o => {
@@ -24,8 +25,8 @@ export const needXp = l => Math.round(150 * l ** 1.6 + 60);
 export const power = ({ level, tier, gear }) => (100 + 14 * (level - 1) + Object.values(gear).reduce((s, g) => s + g.pow, 0)) * (1 + tier * .12);
 const grow = l => 1 + .2 * (l - 1);
 
-export function rollLoot(kind, { level, rnd, chief = false }) {
-  const K = KINDS[kind], out = [], boss = kind === 'boss', gear = low => { const q = rnd(), rank = Math.max(low, q < .03 ? 3 : q < .14 ? 2 : q < .45 ? 1 : 0), slot = Object.keys(SLOTS)[Math.floor(rnd() * 4)]; out.push({ kind: 'gear', slot, rank, n: NAMES[slot][rank], pow: Math.max(1, Math.round((5 + 2.4 * level) * RANKS[rank].k * (.85 + rnd() * .3))) }); };
+export function rollLoot(kind, { level, rnd, chief = false, names = NAMES }) {
+  const K = KINDS[kind], out = [], boss = kind === 'boss', gear = low => { const q = rnd(), rank = Math.max(low, q < .03 ? 3 : q < .14 ? 2 : q < .45 ? 1 : 0), slot = Object.keys(SLOTS)[Math.floor(rnd() * 4)]; out.push({ kind: 'gear', slot, rank, n: names[slot][rank], pow: Math.max(1, Math.round((5 + 2.4 * level) * RANKS[rank].k * (.85 + rnd() * .3))) }); };
   if (rnd() < K.gold || chief) for (let i = boss ? 7 : chief ? 2 : 1; i--;) out.push({ kind: 'gold', n: Math.round((3 + level * 1.5) * (1 + rnd()) * (K.xp / 8 + .6)) });
   if (rnd() < K.globe) out.push({ kind: rnd() < .55 ? 'life' : 'mana' });
   if (boss) { gear(3); gear(2); gear(2); } else if (rnd() < (chief ? .5 : K.gear)) gear(chief ? 1 : 0);
@@ -47,8 +48,8 @@ const NOBODY = { x: 1e4, z: 1e4, alive: false };
 export class War {
   // shared: several heroes farm this field (the online game): kills, loot and levels then belong to the heroes, not to the field
   // base: the monsters are at least this level however low the hero is (a harder map). harm: how much harder they bite than on the first map
-  constructor({ camps = [], solids = [], edge = 400, rnd = Math.random, refill = 9, rift = 110, shared = false, base = 1, harm = 1 } = {}) {
-    Object.assign(this, { solids, edge, rnd, refill, riftNo: rift, shared, base, harm }); this.lastBy = undefined; this.ghost = false; this.byId = new Map(); this.byDrop = new Map(); this.mobs = []; this.drops = []; this.out = []; this.kills = 0; this.riftAt = 0; this.level = 1; this.xp = 0; this.gold = 0; this.gear = {}; this.id = 0; this.time = 0; this.riftT = 0;
+  constructor({ camps = [], solids = [], edge = 400, rnd = Math.random, refill = 9, rift = 110, shared = false, base = 1, harm = 1, names = NAMES } = {}) {
+    Object.assign(this, { solids, edge, rnd, refill, riftNo: rift, shared, base, harm, names }); this.lastBy = undefined; this.ghost = false; this.byId = new Map(); this.byDrop = new Map(); this.mobs = []; this.drops = []; this.out = []; this.kills = 0; this.riftAt = 0; this.level = 1; this.xp = 0; this.gold = 0; this.gear = {}; this.id = 0; this.time = 0; this.riftT = 0;
     this.grid = new Grid(2.4); this.walls = new Grid(5); for (const s of solids) { const R = (s.r || Math.hypot(s.w, s.d) / 2) + 2; for (let x = s.x - R; x < s.x + R + 5; x += 5) for (let z = s.z - R; z < s.z + R + 5; z += 5) this.walls.put(s, x, z); }
     this.camps = camps.map(c => ({ ...c, n: Object.values(c.mix).reduce((a, b) => a + b, 0), left: 0, wait: 0 })); for (const c of this.camps) this.settle(c, null, 'idle');
   }
@@ -87,7 +88,7 @@ export class War {
       const dead = m.hp <= 0; if (dead) this.fall(m, by); else if (d > m.max * .12 && m.K.mass < 3 && m.st !== 'rise') { m.st = 'hurt'; m.t = 0; } got.push({ m, dmg: d, crit, dead }); }
     return got;
   }
-  fall(m, by) { m.st = 'die'; m.t = 0; this.kills++; this.lastBy = by; if (m.camp) m.camp.left--; this.out.push({ type: 'die', m }, { type: 'xp', xp: m.xp, who: by }); this.gain(m.xp); if (this.ghost) return; for (const d of rollLoot(m.kind, { level: this.lv(), rnd: this.rnd, chief: m.chief })) { const a = this.rnd() * 6.283, q = .3 + this.rnd() * (m.kind === 'boss' ? 2.6 : .9), [x, z] = this.block(m.x + Math.sin(a) * q, m.z + Math.cos(a) * q, .3); this.drop(d, x, z); } }
+  fall(m, by) { m.st = 'die'; m.t = 0; this.kills++; this.lastBy = by; if (m.camp) m.camp.left--; this.out.push({ type: 'die', m }, { type: 'xp', xp: m.xp, who: by }); this.gain(m.xp); if (this.ghost) return; for (const d of rollLoot(m.kind, { level: this.lv(), rnd: this.rnd, chief: m.chief, names: this.names })) { const a = this.rnd() * 6.283, q = .3 + this.rnd() * (m.kind === 'boss' ? 2.6 : .9), [x, z] = this.block(m.x + Math.sin(a) * q, m.z + Math.cos(a) * q, .3); this.drop(d, x, z); } }
   pull(x, z, r, dt) { for (const m of this.mobs) { if (m.hp <= 0) continue; const dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz); if (d > r + m.r || d < .5) continue; const s = Math.min(d, dt * 11 / Math.max(1, m.K.mass)); m.x += dx / d * s; m.z += dz / d * s; this.wakeUp(m); } }
   openRift(hero) { const n = 34 + Math.min(26, this.level * 2), big = this.level > 2 ? 2 : 1; this.riftAt = this.kills; for (let i = 0; i < n; i++) { const a = i / n * 6.283 * 3 + this.rnd() * .4, d = 5.5 + (i % 3) * 1.7 + this.rnd(), [x, z] = this.block(hero.x + Math.sin(a) * d, hero.z + Math.cos(a) * d, .5), k = i < big ? 'brute' : ['scuttler', 'scuttler', 'hound', 'husk'][i % 4]; const m = this.spawn(k, x, z, { chief: i === big, awake: true }); m.rift = true; m.t = -i / n * 1.4; } this.out.push({ type: 'rift', x: hero.x, z: hero.z, r: 9, who: hero.id }); }
 
