@@ -52,10 +52,10 @@ function depthMat(tex) { const m = new THREE.MeshDepthMaterial({ depthPacking: T
 
 const HOT = { scuttler: '#ff5a14', hound: '#ff3c0c', husk: '#ff5018', brute: '#ff6a18', boss: '#ff3410' };
 export class Horde {
-  // max: how many copies can be drawn at once, per kind
-  constructor(scene, data, max, env) {
+  // max: how many copies can be drawn at once, per kind. hot: the glow in their cracks, per kind (the map's colours)
+  constructor(scene, data, max, env, hot = HOT) {
     this.k = {}; this.drawn = 0; for (const name in data) { const D = data[name], n = max[name] || 8, g = new THREE.InstancedBufferGeometry(); for (const a in D.geo) g.setAttribute(a, D.geo[a]); g.setIndex(D.index); const I = ['iA', 'iB', 'iC'].map(q => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(q, a); return a; });
-      const mesh = new THREE.Mesh(g, mobMat(D.tex, env, HOT[name])); mesh.customDepthMaterial = depthMat(D.tex); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; g.setDrawRange(...D.main); mesh.onBeforeShadow = () => g.setDrawRange(...D.low); mesh.onAfterShadow = () => g.setDrawRange(...D.main); g.instanceCount = 0; scene.add(mesh); this.k[name] = { D, I, n, mesh, c: 0 }; }
+      const mesh = new THREE.Mesh(g, mobMat(D.tex, env, hot[name] || HOT[name])); mesh.customDepthMaterial = depthMat(D.tex); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; g.setDrawRange(...D.main); mesh.onBeforeShadow = () => g.setDrawRange(...D.low); mesh.onAfterShadow = () => g.setDrawRange(...D.main); g.instanceCount = 0; scene.add(mesh); this.k[name] = { D, I, n, mesh, c: 0 }; }
   }
   begin() { for (const k in this.k) this.k[k].c = 0; }
   // m: a monster from war.js; its picture state lives in m.v

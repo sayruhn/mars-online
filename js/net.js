@@ -5,11 +5,14 @@ import { CLASSES } from './data.js';
 const num = (v, d = 0) => Number.isFinite(v) ? v : d;
 const clean = (s, n) => String(s ?? '').replace(/[<>&"'\\]/g, '').trim().slice(0, n);
 
-// where the server is: the page's own host unless ?server= says otherwise; ?server=off or a file:// page plays alone
+// where the server is: the page's own host unless ?server= says otherwise; the public GitHub Pages site looks on Render (RENDER); ?server=off or a file:// page plays alone
+export const RENDER = 'wss://mars-online.onrender.com/ws';
+// the http address that says whether that server is up: GET /online answers { ok, n, maps }
+export const probeUrl = ws => ws.replace(/^ws/, 'http').replace(/\/ws$/, '/online');
 export function serverUrl(u = new URL(location.href)) {
   const s = u.searchParams.get('server'); if (s === 'off') return null;
   if (s) { let v = s.trim().replace(/^http(s?):/, 'ws$1:'); if (!/^wss?:/.test(v)) v = 'wss://' + v; return v.replace(/\/+$/, '').replace(/\/ws$/, '') + '/ws'; }
-  if (u.protocol === 'file:') return null; return (u.protocol === 'https:' ? 'wss://' : 'ws://') + u.host + '/ws';
+  if (u.protocol === 'file:') return null; if (/\.github\.io$/.test(u.hostname)) return RENDER; return (u.protocol === 'https:' ? 'wss://' : 'ws://') + u.host + '/ws';
 }
 
 // the other players in the same place, sliding between two snapshots so they move smoothly at any snapshot rate
@@ -35,7 +38,7 @@ export class Others {
 
 // the socket. hello: { name, cls, job, level }. Events for this hero pile up in ev until take() empties them; the newest snapshot waits in snap.
 export class Net {
-  constructor() { this.ws = null; this.id = null; this.on = false; this.others = new Others(); this.snap = null; this.ev = []; this.n = 0; this.ping = 0; this.tries = 0; this.url = null; this.hello = null; this.map = 'town'; this.state = 'off'; this.onState = null; }
+  constructor() { this.ws = null; this.id = null; this.on = false; this.others = new Others(); this.snap = null; this.ev = []; this.n = 0; this.ping = 0; this.tries = 0; this.url = null; this.hello = null; this.map = 'town'; this.state = 'off'; this.onState = null; this.counts = {}; }
   connect(url, hello) {
     if (this.ws) { const old = this.ws; this.ws = null; try { old.close(); } catch {} }
     this.url = url; this.hello = hello; this.on = false; this.state = 'connecting'; this.onState?.(this.state); let ws; try { ws = new WebSocket(url); } catch { this.state = 'off'; this.onState?.(this.state); return; } this.ws = ws;
@@ -43,7 +46,7 @@ export class Net {
     // a socket that was replaced by a newer one says nothing more
     ws.onmessage = e => { if (this.ws !== ws) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (!m || typeof m !== 'object') return;
       if (m.t === 'ok') { this.id = m.id; this.on = true; this.n = m.n || 1; this.state = 'on'; this.onState?.(this.state); this.at = performance.now(); return; }
-      if (m.t === 'snap') { this.snap = m; this.n = m.n || this.n; if (m.map === this.map) this.others.absorb(m.p, m.map); else this.others.absorb([], this.map); if (Array.isArray(m.ev) && m.ev.length) this.ev.push(...m.ev); if (this.ev.length > 400) this.ev.splice(0, this.ev.length - 400); return; }
+      if (m.t === 'snap') { this.snap = m; this.n = m.n || this.n; if (m.c && typeof m.c === 'object') this.counts = m.c; if (m.map === this.map) this.others.absorb(m.p, m.map); else this.others.absorb([], this.map); if (Array.isArray(m.ev) && m.ev.length) this.ev.push(...m.ev); if (this.ev.length > 400) this.ev.splice(0, this.ev.length - 400); return; }
       if (m.t === 'pong') this.ping = Math.round(performance.now() - m.at); };
     ws.onclose = () => { if (this.ws !== ws) return; const was = this.on; this.on = false; this.ws = null; this.others.absorb([], this.map); this.state = 'off'; this.onState?.(this.state, was); if (this.tries++ < 5) setTimeout(() => { if (!this.ws && this.url) this.connect(this.url, this.hello); }, 1500 * this.tries); };
     ws.onerror = () => {};
