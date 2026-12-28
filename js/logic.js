@@ -1,0 +1,70 @@
+// Pure game rules: no drawing, so they can be tested in Node.
+import { KEYS } from './data.js';
+
+// Held keys to a direction. Opposite keys cancel, diagonals are not faster.
+export function moveDir(held) {
+  let x = 0, z = 0;
+  for (const k of held) { const m = KEYS.move[k]; if (m) { x += m[0]; z += m[1]; } }
+  x = Math.sign(x); z = Math.sign(z);
+  const l = Math.hypot(x, z) || 1;
+  return [x / l, z / l];
+}
+// Turn a screen direction into a world one for the current camera angle.
+export const turn = ([x, z], yaw) => [x * Math.cos(yaw) + z * Math.sin(yaw), z * Math.cos(yaw) - x * Math.sin(yaw)];
+
+// e.code is the physical key, so a Thai keyboard layout works too.
+export function actionFor(code) {
+  const s = KEYS.skill.indexOf(code); if (s >= 0) return { type: 'skill', slot: s };
+  const i = KEYS.item.indexOf(code); if (i >= 0) return { type: 'item', slot: i };
+  return { Space: { type: 'roll' }, KeyF: { type: 'talk' }, KeyQ: { type: 'camera', by: 1 }, KeyE: { type: 'camera', by: -1 }, KeyC: { type: 'heroes' }, KeyT: { type: 'tour' }, KeyG: { type: 'field' }, KeyB: { type: 'bag' }, Enter: { type: 'enter' }, Escape: { type: 'close' } }[code] || null;
+}
+
+// Push a round body out of circles {x,z,r} and turned boxes {x,z,w,d,a}, and keep it inside the town.
+export function collide(x, z, r, solids, edge = 40.5) {
+  for (let pass = 0; pass < 2; pass++) for (const s of solids) {
+    let dx = x - s.x, dz = z - s.z;
+    if (s.r) { const d = Math.hypot(dx, dz), m = s.r + r; if (d < m) { if (d < 1e-6) { dx = 0; dz = 1; } const k = m / (d || 1); x = s.x + dx * k; z = s.z + dz * k; } continue; }
+    const c = Math.cos(s.a || 0), n = Math.sin(s.a || 0), lx = dx * c - dz * n, lz = dx * n + dz * c, hx = s.w / 2, hz = s.d / 2;
+    const qx = Math.max(-hx, Math.min(hx, lx)), qz = Math.max(-hz, Math.min(hz, lz)), ex = lx - qx, ez = lz - qz, d = Math.hypot(ex, ez);
+    let nx = lx, nz = lz;
+    if (d === 0) { const px = hx - Math.abs(lx), pz = hz - Math.abs(lz); if (px < pz) nx = (lx < 0 ? -1 : 1) * (hx + r); else nz = (lz < 0 ? -1 : 1) * (hz + r); }
+    else if (d < r) { nx = qx + ex / d * r; nz = qz + ez / d * r; } else continue;
+    x = s.x + nx * c + nz * n; z = s.z - nx * n + nz * c;
+  }
+  const R = Math.hypot(x, z); if (R > edge) { x *= edge / R; z *= edge / R; }
+  return [x, z];
+}
+
+// No mouse aim: pick the nearest target ahead (70 degrees each side), or any target within arm's reach.
+export function aim(x, z, yaw, targets, range) {
+  let best = null, bd = range;
+  for (const t of targets) {
+    const dx = t.x - x, dz = t.z - z, d = Math.hypot(dx, dz); if (d > bd) continue;
+    let a = Math.atan2(dx, dz) - yaw; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+    if (a < 1.22 || d < 3) { best = t; bd = d; }
+  }
+  return best;
+}
+
+// Which skill to fire now: a fresh press is remembered for a moment, a held key keeps firing.
+export class Presses {
+  constructor(keep = .45) { this.keep = keep; this.held = []; this.q = null; this.t = 0; }
+  down(n) { this.held = this.held.filter(k => k !== n).concat(n); this.q = n; this.t = this.keep; }
+  up(n) { this.held = this.held.filter(k => k !== n); }
+  clear() { this.held = []; this.q = null; }
+  tick(dt) { if (this.q !== null && (this.t -= dt) <= 0) this.q = null; }
+  next(ready) { if (this.q !== null) return this.q; for (let i = this.held.length; i--;) if (ready(this.held[i])) return this.held[i]; return null; }
+  done(n) { if (this.q === n) this.q = null; }
+}
+
+// Mana, waiting times and potions for one hero.
+export class Slots {
+  constructor(cls, items) { this.cls = cls; this.items = items; this.hp = 100; this.mp = 100; this.s = new Array(8).fill(0); this.i = new Array(4).fill(0); this.haste = 0; this.guard = 0; }
+  tick(dt) { this.mp = Math.min(100, this.mp + dt * 6); if (this.hp > 0) this.hp = Math.min(100, this.hp + dt); this.guard = Math.max(0, this.guard - dt); this.haste = Math.max(0, this.haste - dt); this.s = this.s.map(v => Math.max(0, v - dt)); this.i = this.i.map(v => Math.max(0, v - dt)); }
+  skill(n) { const k = this.cls.skills[n]; if (!k) return 'none'; if (this.s[n] > 0) return 'wait'; if (this.mp < k.mp) return 'mana'; this.mp -= k.mp; this.s[n] = k.cd; return 'ok'; }
+  item(n) { const k = this.items[n]; if (!k) return 'none'; if (this.i[n] > 0) return 'wait'; this.i[n] = k.cd; if (k.kind === 'hp') this.hp = Math.min(100, this.hp + 50); if (k.kind === 'mp') this.mp = Math.min(100, this.mp + 60); if (k.kind === 'haste') this.haste = 6; return 'ok'; }
+  // true when this blow brings the hero down
+  hurt(d) { if (this.hp <= 0) return false; this.hp = Math.max(0, this.hp - d * (this.guard > 0 ? .5 : 1)); return this.hp === 0; }
+  heal(n) { if (this.hp > 0) this.hp = Math.min(100, this.hp + n); }
+  rise() { this.hp = this.mp = 100; }
+}
