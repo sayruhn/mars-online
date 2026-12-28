@@ -6,7 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { CLASSES, ITEMS, TIERS, KEYS, LABEL, PLACES } from './data.js';
-import { moveDir, turn, actionFor, collide, aim, pointAim, aimKind, Slots, Presses, SHARE_R, SHARE, stackLabels } from './logic.js';
+import { moveDir, turn, actionFor, collide, aim, pointAim, aimKind, Slots, Presses, SHARE_R, SHARE, stackLabels, openTo } from './logic.js';
 import { NODES, BRANCHES, PER_POINT, describe } from './tree.js';
 import { TIME, clamp, lerp, smooth } from './kit.js';
 import { makeSky } from './sky.js';
@@ -106,14 +106,15 @@ const drawRole = () => $('heroRole').textContent = CH().role() + ' · ' + CH().e
   const keep = () => { if (farm) CH().fromWar(farm.war); saveChar(); };
   // out to a farming map: the one asked for, or the last one. A map is built the first time and kept; the hero's numbers move with them from map to map.
   async function goField(id = mapId) {
-    if (opening) return; const M = MAP_OF[id] || MAPS[0]; let F = farms[M.id]; body.classList.remove('show-maps');
+    if (opening) return; const M = MAP_OF[id] || MAPS[0]; const gate = openTo(M, { job: CH().job, level: heroLevel() }); if (!gate.ok) { note(gate.why); sound.play('bag'); return; } let F = farms[M.id]; body.classList.remove('show-maps');
     if (!F) { opening = true; held.clear(); press.clear(); body.classList.add('loading'); await step(6, 'กำลังออกจากเมือง'); await new Promise(r => setTimeout(r, 350)); try { F = await makeFarm({ env, sky: scene.environment, touch, fx, calm, say: step, map: M }); F.net = net; farms[M.id] = F; await step(92, 'กำลังร่ายหมอก'); } catch (e) { console.error(e); opening = false; body.classList.remove('loading'); setMode('town'); note('เปิดแผนที่ไม่สำเร็จ ลองอีกครั้ง'); window.__err = String(e.stack || e); return; } }
     else if (!net.on) F.war.reset();
     if (farm !== F) { keep(); farm = F; F.enter(); CH().toWar(F.war); } tuneUp(); mapId = M.id; store.set('mars.map', mapId); $('boss').firstElementChild.textContent = M.boss; $('sig').firstElementChild.textContent = M.sig ? M.sig.n : ''; $('sig').style.setProperty('--sc', M.sig ? M.sig.col : '#ffd040');
     farm.fade(); pos.set(F.gate.x, 0, F.gate.z - 9); yaw = yawTo = 0; hero().yaw = Math.PI; if (slots.hp <= 0) slots.rise(); setMode('field'); if (opening) { fx.warm(() => tick(.016)); tick(.016); opening = false; body.classList.remove('loading'); } drawBag(); note(M.n); sound.play('portal');
   }
   // the waystone: a list of the maps, with their level and who is out there now
-  function drawMaps() { const c = net.counts || {}; $('mapList').innerHTML = MAPS.map((m, i) => `<li><button data-map="${m.id}"><b>${i + 1}</b><span class="nm">${m.n}</span><small>${m.lv} · ${m.d}</small>${net.on ? `<em>${c[m.id] ? 'มีผู้เล่น ' + c[m.id] + ' คน' : 'ว่าง'}</em>` : ''}</button></li>`).join(''); $('mapList').querySelectorAll('[data-map]').forEach(b => b.onclick = () => goField(b.dataset.map)); }
+  function drawMaps() { const c = net.counts || {}, me = { job: CH().job, level: heroLevel() }; $('mapList').innerHTML = MAPS.map((m, i) => { const g = openTo(m, me); return `<li><button data-map="${m.id}"${g.ok ? '' : ' class="locked"'}><b>${g.ok ? i + 1 : '🔒'}</b><span class="nm">${m.n}</span><small>${m.lv} · ${m.d}</small>${!g.ok ? `<em class="why">ยังปิด · ${lockWhy(m)}</em>` : net.on ? `<em>${c[m.id] ? 'มีผู้เล่น ' + c[m.id] + ' คน' : 'ว่าง'}</em>` : ''}</button></li>`; }).join(''); $('mapList').querySelectorAll('[data-map]').forEach(b => b.onclick = () => goField(b.dataset.map)); }
+  const lockWhy = m => m.need?.job ? 'อาชีพ 2 เท่านั้น' : m.need?.level ? 'ระดับ ' + m.need.level + ' ขึ้นไป' : '';
   const openMaps = () => { if (mode !== 'town' || opening) return; drawMaps(); body.classList.add('show-maps'); sound.play('bag'); }, closeMaps = () => body.classList.remove('show-maps');
   const might = () => power({ level: farm.war.level, tier, gear: farm.war.gear }) * CH().powerMult() * mods.pow;
   const TR = () => CH().tree; let mods = TR().mods();

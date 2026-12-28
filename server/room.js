@@ -1,7 +1,7 @@
 // One shared place on the server: the town square and the farming maps, with the players in them. Pure rules, no sockets, so it is tested in Node.
 import { War } from '../js/war.js';
 import { CLASSES } from '../js/data.js';
-import { SHARE_R, SHARE } from '../js/logic.js';
+import { SHARE_R, SHARE, openTo } from '../js/logic.js';
 export { SHARE_R, SHARE };
 
 // a player hears about monsters and drops within this distance (metres)
@@ -14,7 +14,7 @@ export class Room {
   // maps: { id: { camps, solids, edge, base, harm } }, one War each. The old single-map form (camps, solids, edge) makes one map called 'field'.
   constructor({ maps, camps = [], solids = [], edge = 400, rnd = Math.random, level = 1 } = {}) {
     if (!maps) maps = { field: { camps, solids, edge } };
-    this.wars = {}; for (const id in maps) { const o = maps[id], w = new War({ camps: o.camps || [], solids: o.solids || [], edge: o.edge ?? 400, base: o.base, harm: o.harm, names: o.names, sig: o.sig || null, rnd, shared: true }); w.level = level; this.wars[id] = w; }
+    this.wars = {}; this.need = {}; for (const id in maps) { const o = maps[id]; if (o.need) this.need[id] = o.need; const w = new War({ camps: o.camps || [], solids: o.solids || [], edge: o.edge ?? 400, base: o.base, harm: o.harm, names: o.names, sig: o.sig || null, rnd, shared: true }); w.level = level; this.wars[id] = w; }
     this.maps = ['town', 'away', ...Object.keys(this.wars)]; this.players = new Map(); this.q = new Map(); this.time = 0;
   }
   // the first map's war, for the old single-map callers
@@ -25,7 +25,7 @@ export class Room {
   }
   leave(id) { this.players.delete(id); this.q.delete(id); }
   move(id, o = {}) {
-    const p = this.players.get(id); if (!p) return; if (this.maps.includes(o.map)) p.map = o.map; p.x = num(o.x, -500, 500, p.x); p.z = num(o.z, -500, 500, p.z); p.yaw = num(o.yaw, -10, 10, p.yaw); p.run = num(o.run, 0, 1, p.run);
+    const p = this.players.get(id); if (!p) return; if (o.job === 0 || o.job === 1) p.job = o.job; if (this.maps.includes(o.map) && openTo({ need: this.need[o.map] }, p).ok) p.map = o.map; p.x = num(o.x, -500, 500, p.x); p.z = num(o.z, -500, 500, p.z); p.yaw = num(o.yaw, -10, 10, p.yaw); p.run = num(o.run, 0, 1, p.run);
     if (typeof o.alive === 'boolean') p.alive = o.alive; p.act = typeof o.act === 'string' ? o.act.slice(0, 12) : null; if (Number.isFinite(o.level)) p.level = Math.floor(num(o.level, 1, 99, p.level)); if (o.job === 0 || o.job === 1) p.job = o.job; if (Number.isFinite(o.kills)) p.kills = Math.floor(num(o.kills, 0, 1e9, p.kills));
   }
   // a skill of this player touched the ground here: the server decides what it hit, on the map they stand in

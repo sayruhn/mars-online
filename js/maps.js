@@ -1,9 +1,10 @@
 // The farming maps: which land each one is drawn on, how strong its monsters are, what it is called and what colour it is.
 // Pure data, no three.js, so the server reads the same list.
-import { RUST, FROST, STAR } from './land.js';
+import { RUST, FROST, STAR, TOMB } from './land.js';
 import { NAMES } from './war.js';
 // loot: the gear names of each map, one per rank (common, magic, rare, legend), per slot
 const FROST_LOOT = { weapon: ['เขี้ยวน้ำแข็ง', 'คมหิมะค้าง', 'หอกธารเหมันต์', 'คำสาบานราชินีน้ำแข็ง'], armor: ['เปลือกน้ำแข็ง', 'เกราะหิมะกร้าน', 'กระดูกธารขาว', 'หัวใจน้ำแข็งดำ'], wing: ['ปีกหิมะ', 'ปีกเกล็ดน้ำแข็ง', 'ปีกพายุหิมะ', 'ปีกแสงเหนือ'], ring: ['ห่วงน้ำค้างแข็ง', 'แหวนตาหิมะ', 'แหวนขั้วเหนือ', 'แหวนราชินีน้ำแข็ง'] };
+const TOMB_LOOT = { weapon: ['เขี้ยวทรายคม', 'ดาบแสงทะเลทราย', 'คทาราชาทราย', 'คำสาบานสุริยะสุดท้าย'], armor: ['เปลือกทรายอัด', 'เกราะทองฝังทราย', 'กระดูกราชาทราย', 'หัวใจสุริยะทมิฬ'], wing: ['ปีกฝุ่นทราย', 'ปีกทองแดงร้อน', 'ปีกพายุทราย', 'ปีกสุริยะทมิฬ'], ring: ['ห่วงทรายไหล', 'แหวนตาทองคำ', 'แหวนสุสานจม', 'ตราราชาทราย'] };
 const STAR_LOOT = { weapon: ['เศษดาวคม', 'เขี้ยวผลึกม่วง', 'หอกดาวตก', 'คำสาบานจอมทัพดาว'], armor: ['เปลือกผลึกม่วง', 'เกราะฝุ่นดาว', 'กระดูกจอมทัพ', 'หัวใจดาวตก'], wing: ['ปีกฝุ่นดาว', 'ปีกผลึกม่วง', 'ปีกเงาสุริยะ', 'ปีกดาวตก'], ring: ['ห่วงผลึกแตก', 'แหวนตาดาว', 'แหวนเหวม่วง', 'แหวนจอมทัพดาวตก'] };
 
 // base: the monsters are at least this level however low the hero is. harm: how much harder they bite than on the first map.
@@ -32,5 +33,14 @@ export const MAPS = [
       lamp: '#c060ff', brazier: '#d070ff', flame: ['#c050ff', '#f0c0ff', '#8a20ff'], ember: '#d888ff', ash: '#9a8ab0', snow: false, cloth: '#2a0c4a', bone: '#d8cce0', grey: '#8a8296', stone: [3.9, 3.4, 4.6], dark: [2.6, 2.3, 3.2],
       soil: [.36, .30, .42], snowK: 0, rock: [1.8, 1.5, 2.2], pave: [.90, .82, 1.02], crack: [[.02, .004, .05], [.55, .06, .95], [1.2, .50, 1.7]], rim: [.70, .12, .95], tint: [.16, .04, .30], haze: [.085, .068, .11], chart: [[200, 96, 255], [138, 120, 160], [60, 48, 76], '#1a1322'], dust: [.46, .36, .58], glow: [1.1, .25, 1.7], big: '#c060ff', spark: '#f0d0ff', rage: '#ff3ad0', giant: false, shards: true, crystal: ['#d9a0ff', '#f2d6ff'] },
     hot: { scuttler: '#d060ff', hound: '#b040ff', husk: '#c858ff', brute: '#e070ff', boss: '#ff40e0' },
-    burst: { scuttler: ['#d070ff', '#f0c0ff'], hound: ['#a040ff', '#e8c8ff'], husk: ['#c060ff', '#8a7aa0'], brute: ['#d868ff', '#f8e0ff'], boss: ['#ff40e0', '#f0c0ff'] } }];
+    burst: { scuttler: ['#d070ff', '#f0c0ff'], hound: ['#a040ff', '#e8c8ff'], husk: ['#c060ff', '#8a7aa0'], brute: ['#d868ff', '#f8e0ff'], boss: ['#ff40e0', '#f0c0ff'] } },
+  // need: who may walk in. The tomb opens to the second job only; the server checks the same rule (openTo in logic.js).
+  { id: 'tomb', n: 'สุสานราชาทราย', en: "Sunken Tomb of the Sand King", d: 'หลุมทรายตะวันออกที่กลืนสุสานทั้งเมือง แสงอำพันทะลุฝุ่น ฝูงหนักกว่าทุกที่ ของตำนานตกบ่อยสุด', lv: 'เฉพาะอาชีพ 2 (ระดับ 50 แล้วเปลี่ยนอาชีพก่อน)', base: 70, harm: 1.9, need: { job: 1 }, boss: 'ราชาทรายอมตะ', sig: { n: 'เงาผู้พิทักษ์สุสาน', kind: 'husk', hp: 6, dmg: 1.8, speed: 1.3, size: 1.6, every: 55, xp: 12, col: '#ffc24a', d: 'ซากผู้พิทักษ์ที่ทรายชุบขึ้นมา ฟันกว้างสองวง ล้มแล้วตกของตำนานเสมอ' }, land: TOMB, loot: TOMB_LOOT,
+    regions: [{ n: 'ปากสุสาน', d: 'ทางลงหลุมทราย เดินเข้าแสงฟ้าเพื่อกลับเมือง', x: 0, z: 76, r: 14 }, { n: 'ลานราชาทราย', d: 'บอสเฝ้าบัลลังก์ ยักษ์ล้อมสิบตัว', x: -26, z: -58, r: 20 }, { n: 'ทุ่งทรายอำพัน', d: 'ซากผู้พิทักษ์เดินเป็นแถว ยักษ์แทรกทุกฝูง', x: -4, z: 34, r: 18 }, { n: 'ร่องแสงทะเลทราย', d: 'ร่องแสงอำพันเดินผ่านไม่ได้ อ้อมไป', x: 40, z: 14, r: 20 }, { n: 'สุสานจมทราย', d: 'หมาเถ้าฝูงใหญ่ที่สุด ล้อมเร็ว', x: 48, z: 44, r: 18 }, { n: 'หุบเงาตะวันตก', d: 'ฝูงผสมหนักที่สุดในเกม หัวหน้าฝูงบ่อย', x: -40, z: -30, r: 18 }],
+    all: 'ฝูงหนักกว่าทุกที่ ซากผู้พิทักษ์ลุกเป็นแถว ของตำนานตกบ่อยที่สุด', fell: 'ราชาทรายอมตะล้มแล้ว ของตำนานตกที่บัลลังก์',
+    theme: { bg: '#1a1006', fog: '#241607', fogK: .012, hemi: ['#d4a460', '#3a2208', .5], moon: '#ffd890', moonI: 2.6, warm: '#ffb040', flash: ['#c09050', '#a87a40'],
+      lamp: '#ffa030', brazier: '#ffb040', flame: ['#ff9020', '#ffe0a0', '#ff5010'], ember: '#ffc060', ash: '#b8a080', snow: false, cloth: '#4a2808', bone: '#e8d8b0', grey: '#9a8c70', stone: [4.2, 3.6, 2.6], dark: [2.8, 2.3, 1.6],
+      soil: [.54, .42, .22], snowK: 0, rock: [2.2, 1.8, 1.1], pave: [1.02, .88, .60], crack: [[.05, .02, 0], [.95, .45, .05], [1.7, 1.1, .4]], rim: [.95, .55, .12], tint: [.30, .18, .04], haze: [.12, .09, .05], chart: [[255, 190, 80], [170, 140, 90], [80, 60, 30], '#221608'], dust: [.62, .50, .30], glow: [1.7, 1.0, .25], big: '#ffb030', spark: '#fff0c0', rage: '#ff6020', giant: true, shards: false, crystal: ['#ffd070', '#fff0c0'] },
+    hot: { scuttler: '#ffb040', hound: '#ff9030', husk: '#ffc050', brute: '#ffd060', boss: '#ff8020' },
+    burst: { scuttler: ['#ffb040', '#fff0c0'], hound: ['#ff9030', '#ffe0a0'], husk: ['#ffc050', '#a09070'], brute: ['#ffd060', '#fff8e0'], boss: ['#ff8020', '#ffe0a0'] } }];
 export const MAP_OF = Object.fromEntries(MAPS.map(m => [m.id, m]));

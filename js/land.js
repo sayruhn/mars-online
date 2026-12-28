@@ -66,6 +66,15 @@ export const STAR = makeLand({ id: 'star', edge: 84, gate: { x: 0, z: 74 }, thro
   seed: 55817, hill: [23, 61], relief: 1.8, dune: 3.2, graves: [52, 44], spires: true, camps0: [[-4, 46], [6, 28], [10, 8]],
   mix: [{ brute: 5, husk: 14, hound: 4 }, { hound: 20, brute: 3 }, { husk: 16, scuttler: 10, brute: 3 }, { brute: 6, hound: 10, husk: 8 }], boss: { boss: 1, brute: 8, husk: 12, hound: 8 } });
 
-export const LANDS = { rust: RUST, frost: FROST, star: STAR };
+// Sunken Tomb of the Sand King: the eastern sand pit where the dunes swallowed a whole necropolis. Amber light through the dust, rows of buried sentinels, the widest field, the heaviest packs, the Sand King's court. Second-job heroes only.
+export const TOMB = makeLand({ id: 'tomb', edge: 88, gate: { x: 0, z: 78 }, throne: { x: -26, z: -58 },
+  rifts: [[-40, 36, -26, 22, -30, 4, 1.6], [30, 40, 46, 24, 42, 2, 1.8], [-50, -20, -36, -32, -20, -36, 1.4], [28, -22, 44, -30, 58, -18, 1.5], [4, 12, 14, 2, 10, -14, .9], [-66, 8, -58, -8, -62, -26, 1.2]],
+  road: [[0, 90], [0, 64], [-6, 48], [4, 30], [-2, 12], [-8, -8], [-14, -26], [-20, -44]],
+  walls: [[-18, 52, 9, 5, .4, 2.6], [20, 54, 8, 4.4, -.5], [-46, 26, 9, 5, 1.5, 2.4], [44, 16, 9, 5.2, 1.1], [-12, 8, 7, 3.8, -.3], [54, -42, 8, 4.6, .7, 2.6], [30, -52, 8, 4.4, .9], [-62, -24, 7, 4, 1.3], [8, -48, 6, 3.4, -.6], [32, 32, 7, 3.8, .2], [-30, -4, 8, 4.6, 1, 2.4], [60, 38, 7, 4, -.8]],
+  pillars: [[-14, 36, 8.4], [-20, 30, 2.6], [32, 26, 7.2], [36, 20, 2.4], [-42, 10, 6.6, 1, 0, .07], [8, 0, 8], [4, -6, 2.6], [-16, -38, 7], [50, 42, 6.2], [56, 48, 2.2], [42, -26, 7.4], [-64, 16, 2.8], [-52, -44, 6.4], [-32, 62, 2.6], [64, 10, 6.8], [-46, -56, 2.4], [20, -36, 2.8]],
+  seed: 77319, hill: [57, 29], relief: 1.4, dune: 4.2, graves: [48, 50], spires: true, camps0: [[-6, 50], [8, 32], [-2, 12]],
+  mix: [{ husk: 18, brute: 6, hound: 6 }, { hound: 22, brute: 4 }, { husk: 20, scuttler: 8, brute: 4 }, { brute: 8, husk: 12, hound: 10 }], boss: { boss: 1, brute: 10, husk: 14, hound: 8 } });
+
+export const LANDS = { rust: RUST, frost: FROST, star: STAR, tomb: TOMB };
 // Rustbone Field by name, as the first version of the game exported it
 export const { EDGE, GATE, THRONE, RIFTS, WALLS, PILLARS, lava, road, height, fireSolids, wallSolids, pillarSolids, scatter, solids, layCamps } = RUST;
