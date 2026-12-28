@@ -1,0 +1,58 @@
+// The Mars Online server: hands out the game files and runs the shared town and field over WebSocket at /ws.
+// No dependencies. Run: node server/index.js [port]   (PORT env also works)
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Room } from './room.js';
+import { attach } from './ws.js';
+import { EDGE, layCamps, solids } from '../js/land.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const MIME = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', glb: 'model/gltf-binary', ogg: 'audio/ogg', mp3: 'audio/mpeg', wav: 'audio/wav', ico: 'image/x-icon', md: 'text/plain; charset=utf-8', txt: 'text/plain; charset=utf-8' };
+const SERVED = ['index.html', 'js', 'css', 'vendor', 'models', 'README.md'], MAX_MSG = 4096, RATE = 60;
+const num = (v, lo, hi, d) => Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
+
+// only the game's own files, nothing hidden, nothing above the folder, nothing from server/ or test/
+function fileOf(url) {
+  let p; try { p = decodeURIComponent(url.split('?')[0]); } catch { return null; }
+  if (p === '/') p = '/index.html'; if (p.includes('\0') || p.split('/').some(s => s === '..' || s.startsWith('.'))) return null;
+  const rel = p.replace(/^\/+/, ''); if (!SERVED.includes(rel.split('/')[0])) return null;
+  const full = path.resolve(ROOT, rel); if (!full.startsWith(ROOT + path.sep)) return null; return full;
+}
+function serve(req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
+  const full = fileOf(req.url || '/'); if (!full) { res.writeHead(404); return res.end('not found'); }
+  fs.stat(full, (err, st) => {
+    if (err || !st.isFile()) { res.writeHead(404); return res.end('not found'); }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(full).slice(1)] || 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': 'no-cache' });
+    if (req.method === 'HEAD') return res.end(); fs.createReadStream(full).pipe(res);
+  });
+}
+
+export function start({ port = Number(process.env.PORT) || 5200, host = '127.0.0.1', tick = 50, snap = 100, quiet = false, touch = false } = {}) {
+  const room = new Room({ camps: layCamps(touch), solids: solids(), edge: EDGE }), socks = new Map(); let n = 0, last = Date.now();
+  const server = http.createServer(serve);
+  attach(server, '/ws', sock => {
+    let id = null, count = 0, since = Date.now();
+    sock.on('message', text => {
+      const now = Date.now(); if (now - since > 1000) { since = now; count = 0; } if (++count > RATE || text.length > MAX_MSG) return sock.close(1008);
+      let m; try { m = JSON.parse(text); } catch { return; } if (!m || typeof m !== 'object') return;
+      if (!id) { if (m.t !== 'hi') return; id = 'g' + (++n); const p = room.join(id, m); socks.set(id, sock); sock.send(JSON.stringify({ t: 'ok', id, name: p.name, snap, n: room.players.size })); return; }
+      if (m.t === 'me') room.move(id, m); else if (m.t === 'hit') room.hit(id, m); else if (m.t === 'cast') room.cast(id, m); else if (m.t === 'say') room.say(id, m.text); else if (m.t === 'ping') sock.send('{"t":"pong","at":' + num(m.at, 0, 1e15, 0) + '}');
+    });
+    sock.on('close', () => { if (id) { room.leave(id); socks.delete(id); } });
+  });
+  const T = setInterval(() => { const now = Date.now(), dt = Math.min(.25, (now - last) / 1000); last = now; room.tick(dt); }, tick);
+  const S = setInterval(() => { const all = room.players.size; for (const [id, sock] of socks) { const s = room.snapshot(id); if (!s) continue; s.t = 'snap'; s.n = all; sock.send(JSON.stringify(s)); } }, snap);
+  const P = setInterval(() => { for (const sock of socks.values()) sock.ping(); }, 20000); P.unref();
+  return new Promise((res, rej) => {
+    server.once('error', rej);
+    server.listen(port, host, () => {
+      const at = server.address(); if (!quiet) console.log(`Mars Online server: http://${host}:${at.port}/  (ws at /ws)`);
+      res({ port: at.port, room, server, close: () => new Promise(done => { clearInterval(T); clearInterval(S); clearInterval(P); for (const s of socks.values()) s.close(1001); server.close(() => done()); setTimeout(done, 800).unref(); }) });
+    });
+  });
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) start({ port: Number(process.argv[2]) || Number(process.env.PORT) || 5200, host: process.env.HOST || '0.0.0.0' });
