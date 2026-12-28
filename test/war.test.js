@@ -94,3 +94,23 @@ test('balance: a level 1 hero who keeps casting area skills clears a pack in wel
 test('speed: 650 monsters all chasing stay under 3 ms per step', () => {
   const w = make(Array.from({ length: 13 }, (_, i) => camp({ x: Math.sin(i) * 14, z: Math.cos(i) * 14, mix: { scuttler: 30, hound: 12, husk: 8 } }))), h = { x: 0, z: 0, alive: true }; run(w, h, 1); w.mobs.forEach(m => m.awake = true); const t = performance.now(), n = 200; for (let i = 0; i < n; i++) { h.x = Math.sin(i / 20) * 6; w.tick(1 / 60, h); } const ms = (performance.now() - t) / n; assert.equal(alive(w).length, 650); assert.ok(ms < 3, ms.toFixed(2) + ' ms');
 });
+test('a far skill goes to the thickest part of the pack, not to the nearest straggler', () => {
+  const w = make([]); w.spawn('scuttler', 0, 3); for (let i = 0; i < 6; i++) w.spawn('scuttler', 6 + (i % 3) * .6, 6 + i * .3); const t = w.crowd(0, 0, 0, 12, 4); assert.ok(t.x > 5, 'x ' + t.x);
+});
+test('the thickest part must be ahead or at arm length, in range and alive', () => {
+  const w = make([]); for (let i = 0; i < 5; i++) w.spawn('husk', i * .5, -9); const m = w.spawn('husk', 0, 7); assert.equal(w.crowd(0, 0, 0, 12, 3), m); assert.equal(w.crowd(0, 0, 0, 5, 3), null); m.hp = 0; assert.equal(w.crowd(0, 0, 0, 12, 3), null);
+});
+test('progress survives a visit to town and a reload', () => {
+  const w = make([]); w.gain(500); w.take({ d: { kind: 'gold', n: 40 } }); w.take({ d: { kind: 'gear', slot: 'ring', rank: 2, n: 'x', pow: 30 } }); w.kills = 12; const text = JSON.stringify(w.save()), v = make([]); v.load(JSON.parse(text));
+  for (const k of ['level', 'xp', 'gold', 'kills']) assert.equal(v[k], w[k], k); assert.deepEqual(v.gear, w.gear); assert.equal(v.riftAt, v.kills);
+});
+test('a broken save is ignored piece by piece, never trusted', () => {
+  const w = make([]); for (const bad of [null, 'x', 7, [], { level: -4, xp: 'a', gold: NaN, kills: Infinity, gear: { hat: { pow: 9 }, ring: { pow: 'big', rank: 1, n: 'r' }, wing: { pow: 5, rank: 99, n: 'w' }, weapon: null } }]) { w.load(bad); assert.equal(w.level, 1); assert.equal(w.xp, 0); assert.equal(w.gold, 0); assert.equal(w.kills, 0); assert.deepEqual(w.gear, {}); }
+  w.load({ level: 3, xp: 1e9, gear: { ring: { slot: 'ring', rank: 1, n: '<b>x</b>', pow: 9 } } }); assert.equal(w.level, 3); assert.ok(w.xp < needXp(3)); assert.ok(!/[<>]/.test(w.gear.ring.n));
+});
+test('monsters that stand ready when the hero levels up away from them grow with the level', () => {
+  const w = make([camp({ x: 60 })]); w.load({ level: 6 }); const hp = Math.max(...w.mobs.filter(m => !m.chief && m.kind === 'scuttler').map(m => m.max)); assert.ok(hp > KINDS.scuttler.hp * 1.5, 'hp ' + hp);
+});
+test('coming back to the field: nobody chases, everyone is healed and home, old loot is gone', () => {
+  const w = make(), h = { x: 0, z: 9, alive: true }; run(w, h, 2); w.hit(0, 0, 3, 40); w.drop({ kind: 'gold', n: 5 }, 0, 0); w.openRift(h); w.reset(); assert.equal(w.mobs.length, 26); assert.ok(w.mobs.every(m => !m.awake && m.hp === m.max && !m.rift)); assert.equal(w.drops.length, 0);
+});
