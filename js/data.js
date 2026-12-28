@@ -27,8 +27,8 @@ export const CLASSES = [
     // ----- job 2: opens at level 50 at the star shrine -----
     job2: { role: 'อัศวินมังกร', en: 'Dragon Knight', about: 'นักดาบที่ดื่มเลือดมังกรจนครบ ลมหายใจเป็นเพลิง ทุบพื้นทีเดียวทั้งลานลุกเป็นลาวา',
       skills: [
-        { n: 'ลมหายใจมังกร', act: 'cast', fx: 'breath', r: 10, mp: 16, cd: 4, pow: 3.2, push: 6, icon: 'breath', d: 'พ่นเพลิงมังกรเป็นลำยาว ทะลุศัตรูทั้งแถวและผลักออกไป' },
-        { n: 'พิโรธมังกร', act: 'smash', fx: 'lavaquake', r: 9, mp: 32, cd: 10, pow: 6.2, push: 11, icon: 'lavaquake', d: 'ทุบดาบคู่ลงพื้น ลาวาปะทุเป็นวงกว้างรอบตัว กระเด็นทั้งฝูง' }] },
+        { n: 'ลมหายใจมังกร', act: 'cast', fx: 'breath', r: 10, mp: 16, cd: 4, pow: 4.2, push: 6, icon: 'breath', d: 'พ่นเพลิงมังกรเป็นกรวยกว้างตรงหน้า ไหม้ทุกตัวในกรวยและผลักออกไป' },
+        { n: 'พิโรธมังกร', act: 'smash', fx: 'lavaquake', r: 9, mp: 32, cd: 10, pow: 7.4, push: 11, icon: 'lavaquake', d: 'ทุบดาบคู่ลงพื้น ลาวาปะทุเป็นวงกว้างรอบตัว กระเด็นทั้งฝูง' }] },
   },
   {
     id: 'moonseer', name: 'มูนเซียร์', en: 'Moonseer', role: 'นักเวท', stat: 'ปัญญา', col: '#3f9bff', col2: '#b8f0ff', icon: 'moon', speed: 5.4,
