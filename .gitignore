@@ -5,3 +5,4 @@ shots/
 art/src/
 art/out/
 art/__pycache__/
+.data/

@@ -16,6 +16,8 @@ export class Room {
     if (!maps) maps = { field: { camps, solids, edge } };
     this.wars = {}; this.need = {}; for (const id in maps) { const o = maps[id]; if (o.need) this.need[id] = o.need; const w = new War({ camps: o.camps || [], solids: o.solids || [], edge: o.edge ?? 400, base: o.base, harm: o.harm, names: o.names, sig: o.sig || null, rnd, shared: true }); w.level = level; this.wars[id] = w; }
     this.maps = ['town', 'away', ...Object.keys(this.wars)]; this.players = new Map(); this.q = new Map(); this.time = 0;
+    // the top-killers board: every kill this server saw, by class and name, on each map; a player who left stays on it
+    this.board = {}; for (const id in this.wars) this.board[id] = new Map(); this.dirty = false;
   }
   // the first map's war, for the old single-map callers
   get war() { return this.wars[Object.keys(this.wars)[0]]; }
@@ -46,7 +48,7 @@ export class Room {
       const here = [...this.players.values()].filter(p => p.map === id), ev = this.wars[id].tick(dt, here.map(p => ({ id: p.id, x: p.x, z: p.z, alive: p.alive })));
       for (const e of ev) {
         const o = e.type === 'die' ? { type: 'die', id: e.m.id } : e.type === 'bite' ? { type: 'bite', dmg: e.dmg, id: e.m.id, who: e.who } : e.type === 'slam' ? { type: 'slam', x: e.x, z: e.z, r: e.r, id: e.m.id } : e.type === 'phase' ? { type: 'phase', n: e.n, id: e.m.id } : e.type === 'xp' ? { type: 'xp', xp: e.xp, who: e.who } : e.type === 'take' ? { type: 'take', d: e.d, who: e.who } : e.type === 'warn' ? { type: 'warn', x: e.x, z: e.z, r: e.r, T: e.T } : e.type === 'rift' ? { type: 'rift', x: e.x, z: e.z, r: e.r } : e.type === 'sig' ? { type: 'sig', id: e.m.id } : e.type === 'sigdie' ? { type: 'sigdie', id: e.m.id } : null;
-        if (!o) continue; if (o.who !== undefined) { this.q.get(o.who)?.push(o); if (o.type === 'xp') this.share(o, id, here); else if (o.type === 'take') this.callOut(o, here); continue; } for (const p of here) this.q.get(p.id)?.push(o);
+        if (!o) continue; if (o.who !== undefined) { this.q.get(o.who)?.push(o); if (o.type === 'xp') { this.score(id, o.who); this.share(o, id, here); } else if (o.type === 'take') this.callOut(o, here); continue; } for (const p of here) this.q.get(p.id)?.push(o);
       }
     }
   }
@@ -54,6 +56,20 @@ export class Room {
   // a rare piece of gear (rank 2 up) someone picks up is called out to everyone else on that map
   callOut(o, here) { const d = o.d, t = this.players.get(o.who); if (!t || !d || d.kind !== 'gear' || !(d.rank >= 2)) return; const call = { type: 'loot', who: t.name, n: d.n, rank: d.rank }; for (const p of here) if (p.id !== o.who) this.q.get(p.id)?.push(call); }
   share(o, map, here) { const s = this.players.get(o.who); if (!s || s.map !== map) return; const n = Math.round(o.xp * SHARE); if (n < 1) return; for (const p of here) if (p.id !== o.who && p.alive && Math.hypot(p.x - s.x, p.z - s.z) <= SHARE_R) this.q.get(p.id)?.push({ type: 'xp', xp: n, who: p.id, share: true, by: s.name }); }
+  // one kill on this map goes on the striker's row; the row keeps the job they had last
+  score(map, who) { const p = this.players.get(who), b = this.board[map]; if (!p || !b) return; const k = p.cls + '/' + p.name; let row = b.get(k); if (!row) { row = { name: p.name, cls: p.cls, job: p.job, kills: 0 }; b.set(k, row); } row.kills++; row.job = p.job; this.dirty = true; }
+  // the board for the players: the best n on every map and over all maps together, most kills first, an earlier hunter first on a tie
+  top(n = 10) {
+    const cut = rows => [...rows].sort((a, b) => b.kills - a.kills).slice(0, n).map(r => ({ ...r })), all = new Map(), maps = {};
+    for (const id in this.board) { maps[id] = cut(this.board[id].values()); for (const [k, r] of this.board[id]) { const a = all.get(k); if (a) { a.kills += r.kills; a.job = r.job; } else all.set(k, { ...r }); } }
+    return { all: cut(all.values()), maps };
+  }
+  // the board as plain data for a file, and back; a row needs a clean name, a real class and a whole positive count
+  save() { const board = {}; for (const id in this.board) board[id] = [...this.board[id].values()]; this.dirty = false; return { board }; }
+  load(o) {
+    if (!o || typeof o !== 'object' || !o.board || typeof o.board !== 'object') return;
+    for (const id in this.board) { const rows = o.board[id]; if (!Array.isArray(rows)) continue; for (const r of rows) { if (!r || typeof r !== 'object') continue; const name = clean(r.name, 16), cls = CLASSES.some(c => c.id === r.cls) ? r.cls : null, kills = Math.floor(num(r.kills, 0, 1e9, 0)); if (!name || !cls || kills < 1) continue; this.board[id].set(cls + '/' + name, { name, cls, job: r.job === 1 ? 1 : 0, kills }); } }
+  }
   // what one player needs to draw the next moment: the others in the same place, the monsters and drops near them, and what happened to them
   snapshot(id) {
     const me = this.players.get(id); if (!me) return null; const s = { t: r2(this.time), map: me.map, p: [], ev: this.q.get(id).splice(0) };
