@@ -49,7 +49,7 @@ export class War {
   // shared: several heroes farm this field (the online game): kills, loot and levels then belong to the heroes, not to the field
   // base: the monsters are at least this level however low the hero is (a harder map). harm: how much harder they bite than on the first map
   constructor({ camps = [], solids = [], edge = 400, rnd = Math.random, refill = 9, rift = 110, shared = false, base = 1, harm = 1, names = NAMES } = {}) {
-    Object.assign(this, { solids, edge, rnd, refill, riftNo: rift, shared, base, harm, names }); this.lastBy = undefined; this.ghost = false; this.byId = new Map(); this.byDrop = new Map(); this.mobs = []; this.drops = []; this.out = []; this.kills = 0; this.riftAt = 0; this.level = 1; this.xp = 0; this.gold = 0; this.gear = {}; this.id = 0; this.time = 0; this.riftT = 0;
+    Object.assign(this, { solids, edge, rnd, refill, riftNo: rift, shared, base, harm, names }); this.lastBy = undefined; this.ghost = false; this.xpMult = 1; this.byId = new Map(); this.byDrop = new Map(); this.mobs = []; this.drops = []; this.out = []; this.kills = 0; this.riftAt = 0; this.level = 1; this.xp = 0; this.gold = 0; this.gear = {}; this.id = 0; this.time = 0; this.riftT = 0;
     this.grid = new Grid(2.4); this.walls = new Grid(5); for (const s of solids) { const R = (s.r || Math.hypot(s.w, s.d) / 2) + 2; for (let x = s.x - R; x < s.x + R + 5; x += 5) for (let z = s.z - R; z < s.z + R + 5; z += 5) this.walls.put(s, x, z); }
     this.camps = camps.map(c => ({ ...c, n: Object.values(c.mix).reduce((a, b) => a + b, 0), left: 0, wait: 0 })); for (const c of this.camps) this.settle(c, null, 'idle');
   }
@@ -77,7 +77,7 @@ export class War {
     b.st = 'wind'; b.t = 0; b.big = true; b.wx = b.x; b.wz = b.z; const r = b.K.slam * 1.6; this.out.push({ type: 'phase', n: n + 1, m: b }, { type: 'warn', x: b.x, z: b.z, r, T: 1.3 });
   }
   wakeUp(m) { if (m.awake) return; m.awake = true; m.lost = 0; m.wake = -1; for (const o of this.mobs) if (!o.awake && o.wake < 0 && o.hp > 0 && Math.hypot(o.x - m.x, o.z - m.z) < 9) o.wake = .06 + this.rnd() * .45; }
-  gain(xp) { if (this.shared) return; this.xp += xp; while (this.xp >= needXp(this.level)) { this.xp -= needXp(this.level); this.level++; this.out.push({ type: 'level', level: this.level }); } }
+  gain(xp) { if (this.shared) return; this.xp += Math.round(xp * this.xpMult); while (this.xp >= needXp(this.level)) { this.xp -= needXp(this.level); this.level++; this.out.push({ type: 'level', level: this.level }); } }
   drop(d, x, z) { this.drops.push({ d, x, z, t: 0, id: this.id++, fly: 0 }); if (this.drops.length > 160) this.drops.shift(); }
 
   // Everything inside the circle is hit. seen: monsters this cast already counted. push: metres per second away from `from`.
