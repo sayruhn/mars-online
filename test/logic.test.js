@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { moveDir, turn, actionFor, collide, aim, Slots, Presses } from '../js/logic.js';
+import { moveDir, turn, actionFor, collide, aim, pointAim, aimKind, Slots, Presses } from '../js/logic.js';
 import { CLASSES, ITEMS, KEYS } from '../js/data.js';
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`);
 
@@ -10,15 +10,28 @@ test('WASD walks, opposite keys cancel, diagonals are not faster', () => {
   near(Math.hypot(...moveDir(['KeyW', 'KeyD'])), 1);
 });
 test('walking follows the camera after it turns', () => { const [x, z] = turn([0, -1], Math.PI / 2); near(x, -1); near(z, 0); const [a, b] = turn([1, 0], Math.PI / 2); near(a, 0); near(b, -1); });
-test('right hand: HJKL then YUIO are skills 1 to 8, N M , . are items', () => {
-  'HJKLYUIO'.split('').forEach((k, i) => assert.deepEqual(actionFor('Key' + k), { type: 'skill', slot: i }));
+test('number row: 1 to 9 then 0 are skill slots 1 to 10, N M , . are items, the old letters do nothing', () => {
+  '1234567890'.split('').forEach((k, i) => assert.deepEqual(actionFor('Digit' + k), { type: 'skill', slot: i }));
   ['KeyN', 'KeyM', 'Comma', 'Period'].forEach((k, i) => assert.deepEqual(actionFor(k), { type: 'item', slot: i }));
-  assert.equal(actionFor('KeyP'), null);
+  ['KeyH', 'KeyJ', 'KeyK', 'KeyL', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP'].forEach(k => assert.equal(actionFor(k), null));
+});
+test('mouse aim: the point under the cursor, held within range, and the way to face', () => {
+  let a = pointAim(0, 0, 3, 4, 13, 1); near(a.x, 3); near(a.z, 4); near(a.yaw, Math.atan2(3, 4)); near(a.d, 5);
+  a = pointAim(0, 0, 30, 40, 13, 1); near(a.x, 7.8); near(a.z, 10.4); near(a.yaw, Math.atan2(3, 4)); near(a.d, 13);
+  a = pointAim(5, 5, 5.1, 5, 13, 1); near(a.yaw, 1); // the cursor on the hero keeps the facing
+});
+test('each skill is placed at the cursor, aimed toward it, or cast around the hero', () => {
+  const by = (c, n) => CLASSES[c].skills.find(s => s.n === n);
+  assert.equal(aimKind(by(0, 'อุกกาบาตเพลิง')), 'place'); assert.equal(aimKind(by(1, 'ฝนดาวตก')), 'place'); assert.equal(aimKind(by(1, 'หลุมจันทร์')), 'place');
+  assert.equal(aimKind(by(0, 'มังกรระเบิด')), 'self'); assert.equal(aimKind(by(0, 'เลือดมังกร')), 'self'); assert.equal(aimKind(by(0, 'เสียงคำราม')), 'self'); assert.equal(aimKind(by(2, 'ป่าหนาม')), 'self'); assert.equal(aimKind(by(2, 'ศรรอบทิศ')), 'self');
+  assert.equal(aimKind(by(1, 'เศษดาว')), 'dir'); assert.equal(aimKind(by(1, 'ลำแสงคราส')), 'dir'); assert.equal(aimKind(by(0, 'พุ่งแทง')), 'dir'); assert.equal(aimKind(by(0, 'เขี้ยวแผ่นดิน')), 'dir'); assert.equal(aimKind(by(2, 'พายุใบไม้')), 'dir');
+  CLASSES.forEach(c => c.skills.forEach(s => assert.ok(['place', 'self', 'dir'].includes(aimKind(s)))));
 });
 test('G goes hunting, B opens the bag', () => { assert.deepEqual(actionFor('KeyG'), { type: 'field' }); assert.deepEqual(actionFor('KeyB'), { type: 'bag' }); });
 test('no key does two jobs', () => { const all = [...Object.keys(KEYS.move), ...KEYS.skill, ...KEYS.item, 'Space', 'KeyF', 'KeyQ', 'KeyE', 'KeyC', 'KeyT', 'KeyG', 'KeyB', 'ShiftLeft', 'ShiftRight']; assert.equal(new Set(all).size, all.length); });
 test('either Shift is the dash key', () => { assert.equal(actionFor('ShiftLeft').type, 'rush'); assert.equal(actionFor('ShiftRight').type, 'rush'); });
 test('every class fills all 8 slots', () => CLASSES.forEach(c => { assert.equal(c.skills.length, 8); c.skills.forEach(s => assert.ok(s.n && s.fx && s.act && s.mp > 0 && s.cd > 0)); }));
+test('slots 9 and 10 exist but hold no skill yet', () => { const s = new Slots(CLASSES[0], ITEMS); assert.equal(s.s.length, 10); assert.equal(s.skill(8), 'none'); assert.equal(s.skill(9), 'none'); near(s.mp, 100); });
 test('walls stop the hero: circle, turned box, from inside a box, town edge', () => {
   let [x, z] = collide(1, 0, .5, [{ x: 0, z: 0, r: 2 }]); near(x, 2.5); near(z, 0);
   [x, z] = collide(0, 2.2, .5, [{ x: 0, z: 0, w: 4, d: 8, a: Math.PI / 2 }]); near(z, 2.5); near(x, 0);
