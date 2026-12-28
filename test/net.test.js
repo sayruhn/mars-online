@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Others, serverUrl } from '../js/net.js';
+import { Others, serverUrl, probeUrl } from '../js/net.js';
 
 test('the server address: the page\'s own host by default, ?server= to point elsewhere, off to play alone', () => {
   const at = (href) => serverUrl(new URL(href));
-  assert.equal(at('http://127.0.0.1:5200/'), 'ws://127.0.0.1:5200/ws'); assert.equal(at('https://sayruhn.github.io/mars-online/'), 'wss://sayruhn.github.io/ws');
+  assert.equal(at('http://127.0.0.1:5200/'), 'ws://127.0.0.1:5200/ws'); assert.equal(at('https://sayruhn.github.io/mars-online/'), 'wss://mars-online.onrender.com/ws', 'the public site looks for the game server on Render'); assert.equal(probeUrl('wss://mars-online.onrender.com/ws'), 'https://mars-online.onrender.com/online', 'the probe asks that server, not the page host'); assert.equal(probeUrl('ws://127.0.0.1:5200/ws'), 'http://127.0.0.1:5200/online');
   assert.equal(at('https://sayruhn.github.io/mars-online/?server=wss://play.example.com'), 'wss://play.example.com/ws'); assert.equal(at('http://x/?server=https://play.example.com/'), 'wss://play.example.com/ws');
   assert.equal(at('http://x/?server=off'), null); assert.equal(at('file:///Users/me/index.html'), null);
 });

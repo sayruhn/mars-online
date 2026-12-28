@@ -32,7 +32,7 @@ test('bad input does not take the server down: garbage, oversize and messages be
 test('the same server hands out the game files and refuses what is not the game', { timeout: 8000 }, async () => {
   const S = await start({ port: 0, quiet: true }); try {
     const u = `http://127.0.0.1:${S.port}`; const r = await fetch(u + '/'); assert.equal(r.status, 200); assert.match(r.headers.get('content-type'), /text\/html/); assert.match(await r.text(), /<title>/);
-    const o = await (await fetch(u + '/online')).json(); assert.equal(o.ok, true); assert.equal(typeof o.n, 'number');
+    const r0 = await fetch(u + '/online'), o = await r0.json(); assert.equal(o.ok, true); assert.equal(r0.headers.get('access-control-allow-origin'), '*', 'a page on another host (GitHub Pages) may read /online'); assert.equal(typeof o.n, 'number');
     const j = await fetch(u + '/js/land.js'); assert.equal(j.status, 200); assert.match(j.headers.get('content-type'), /javascript/);
     for (const p of ['/%2e%2e/%2e%2e/etc/hosts', '/server/index.js', '/test/ws.test.js', '/.server.pid', '/nothing.js']) assert.equal((await fetch(u + p)).status, 404, p);
     assert.equal((await fetch(u + '/', { method: 'POST' })).status, 405);
