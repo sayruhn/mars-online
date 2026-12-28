@@ -34,4 +34,6 @@ Credits (all CC0): MakeHuman base body, skin, hair and weights; Quaternius Unive
 
 Phase 2 (now): Rustbone Field for review. Walk through the north gate (or press G): about 600 monsters in 24 packs, five kinds, a boss on a throne who calls his guard at 60 and 30 percent of his life and quakes the court, rifts every 110 kills, levels, gear in four slots, saved in the browser, sky lightning with late thunder, sound made in code. Not made yet: more maps, a power tree, trading, online play.
 
+Play it: https://sayruhn.github.io/mars-online/ (GitHub Pages, served from the `pages` branch of github.com/sayruhn/mars-online, which holds only the game files). Deploy the current commit with `./deploy.sh` (pushes as the sayruhn account).
+
 Tests: `test/logic.test.js` and `test/war.test.js` (51 tests, written before the rules). Ground photos: Poly Haven `burned_ground_01`, `dark_rock_02`, `volcanic_rock_tiles`, packed to `models/tex/*.webp`.
