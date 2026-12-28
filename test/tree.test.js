@@ -53,8 +53,8 @@ test('the taken nodes add up into one set of multipliers; keystones give and tak
   const t = new Tree(), m0 = t.mods();
   for (const k of ['pow', 'taken', 'cost', 'cd', 'speed', 'area', 'xp']) near(m0[k], 1, 1e-9);
   near(m0.regen, 0); near(m0.mana, 0);
-  chain(t, ['m1', 'm2', 'm3', 'm4', 'm5', 'mK']);
-  const m = t.mods(), pow = NODES.filter(n => n.b === 'might').reduce((s, n) => s + (n.m.pow || 0), 0);
+  const path = ['m1', 'm2', 'm3', 'm4', 'm5', 'mK']; chain(t, path);
+  const m = t.mods(), pow = NODES.filter(n => path.includes(n.id)).reduce((s, n) => s + (n.m.pow || 0), 0);
   near(m.pow, 1 + pow); assert.ok(m.pow >= 1.6, 'a full might branch should be worth a lot');
   assert.ok(m.taken > 1, 'the might keystone makes the hero take more');
   const s = new Tree(); chain(s, ['s1', 's2', 's3', 's4', 's5', 'sK']);
