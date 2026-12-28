@@ -12,7 +12,7 @@ export const SLOTS = { weapon: 'อาวุธ', armor: 'เกราะ', wing
 export const RANKS = [{ n: 'ธรรมดา', col: '#d8d2c4', k: 1 }, { n: 'เวท', col: '#6fa8ff', k: 1.4 }, { n: 'หายาก', col: '#ffd84a', k: 2 }, { n: 'ตำนาน', col: '#ff7a2a', k: 3 }];
 const NAMES = { weapon: ['คมเหล็กค้างคืน', 'เขี้ยวเถ้า', 'ดาวตกคมเดียว', 'คำสาบานสุดท้าย'], armor: ['เปลือกสนิม', 'เกราะไฟมอด', 'กระดูกราชา', 'หัวใจโอลิมปัส'], wing: ['ปีกฝุ่น', 'ปีกถ่านแดง', 'ปีกพายุดำ', 'ปีกสุริยคราส'], ring: ['ห่วงโซ่ขาด', 'แหวนตาเถ้า', 'วงโคจรโฟบอส', 'ตราเจ้าสนิม'] };
 
-export const needXp = l => Math.round(50 * l ** 1.55 + 50);
+export const needXp = l => Math.round(150 * l ** 1.6 + 60);
 export const power = ({ level, tier, gear }) => (100 + 14 * (level - 1) + Object.values(gear).reduce((s, g) => s + g.pow, 0)) * (1 + tier * .12);
 const grow = l => 1 + .2 * (l - 1);
 

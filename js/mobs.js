@@ -3,14 +3,15 @@ import * as THREE from 'three';
 import { TEX, TIME, clamp, smooth } from './kit.js';
 import { ART } from './figure.js';
 
-export async function loadMob(name) {
+export async function loadMob(name, touch = false) {
   const b = await (await fetch(new URL(`../models/mobs/${name}.bin`, import.meta.url))).arrayBuffer(), n = new DataView(b).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n, cut = (T, at, len) => new T(b.slice(o + at, o + at + len * T.BYTES_PER_ELEMENT)), N = head.n;
   const tex = new THREE.DataTexture(cut(Uint16Array, head.anim, head.rows * head.bones * 12), head.bones * 3, head.rows, THREE.RGBAFormat, THREE.HalfFloatType); tex.needsUpdate = true;
   const at = { position: [Float32Array, head.pos, 3], normal: [Int8Array, head.nor, 4, true], uv: [Float32Array, head.uv, 2], aA: [Uint8Array, head.a, 4, true], color: [Uint8Array, head.col, 4, true], bw: [Uint8Array, head.bw, 4] }, geo = {}; for (const k in at) { const [T, p, s, norm] = at[k]; geo[k] = new THREE.BufferAttribute(cut(T, p, N * s), s, norm); }
-  // A rougher shape for shadows: points of one bone that share a small box become one point. Both index lists sit in one buffer.
-  const full = cut(Uint16Array, head.idx, head.tri * 3), P = geo.position.array, W = geo.bw.array, g = head.h * .045, seen = new Map(), to = new Uint16Array(N), low = []; for (let i = 0; i < N; i++) { const k = `${Math.round(P[i * 3] / g)},${Math.round(P[i * 3 + 1] / g)},${Math.round(P[i * 3 + 2] / g)},${W[i * 4]}`; if (!seen.has(k)) seen.set(k, i); to[i] = seen.get(k); }
-  const had = new Set(); for (let i = 0; i < full.length; i += 3) { const a = to[full[i]], b = to[full[i + 1]], c = to[full[i + 2]]; if (a === b || b === c || a === c) continue; const k = [a, b, c].sort((x, y) => x - y).join(); if (had.has(k)) continue; had.add(k); low.push(a, b, c); } const all = new Uint16Array(full.length + low.length); all.set(full); all.set(low, full.length);
-  return { head, tex, geo, index: new THREE.BufferAttribute(all, 1), full: full.length, low: low.length };
+  // Rougher shapes: points of one bone that share a small box become one point. low is for shadows, mid for phones. All index lists sit in one buffer.
+  const full = cut(Uint16Array, head.idx, head.tri * 3), P = geo.position.array, W = geo.bw.array, rough = k => { const g = head.h * k, seen = new Map(), to = new Uint16Array(N), had = new Set(), out = []; for (let i = 0; i < N; i++) { const q = `${Math.round(P[i * 3] / g)},${Math.round(P[i * 3 + 1] / g)},${Math.round(P[i * 3 + 2] / g)},${W[i * 4]}`; if (!seen.has(q)) seen.set(q, i); to[i] = seen.get(q); }
+    for (let i = 0; i < full.length; i += 3) { const a = to[full[i]], b = to[full[i + 1]], c = to[full[i + 2]]; if (a === b || b === c || a === c) continue; const q = [a, b, c].sort((x, y) => x - y).join(); if (!had.has(q)) { had.add(q); out.push(a, b, c); } } return out; };
+  const low = rough(.045), mid = touch ? rough(.016) : [], all = new Uint16Array(full.length + low.length + mid.length); all.set(full); all.set(low, full.length); all.set(mid, full.length + low.length);
+  return { head, tex, geo, index: new THREE.BufferAttribute(all, 1), low: [full.length, low.length], main: touch ? [full.length + low.length, mid.length] : [0, full.length] };
 }
 
 // iA: x y z yaw. iB: size, flash, melt 0..1, leader. iC: old pose, new pose, blend, seed.
@@ -40,7 +41,7 @@ function mobMat(tex, env, tint) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gR, .12, 1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = gM;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(normal + (viewMatrix * vec4(gN, 0.)).xyz * 1.1);')
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= gA; reflectedLight.indirectSpecular *= gA * gA; reflectedLight.directSpecular *= .3 + .7 * gA;')
-      .replace('#include <emissivemap_fragment>', `float fr = pow(1. - saturate(abs(dot(normal, normalize(vViewPosition)))), 2.2); totalEmissiveRadiance += gE + vec3(1., .50, .24) * vI.x * vI.x * vI.x * (.05 + fr * .7) + vec3(1., .62, .12) * vI.z * 0.;
+      .replace('#include <emissivemap_fragment>', `float fr = pow(1. - saturate(abs(dot(normal, normalize(vViewPosition)))), 2.2); totalEmissiveRadiance += gE + vec3(1., .50, .24) * vI.x * vI.x * vI.x * (.02 + fr * .26) + vec3(1., .62, .12) * vI.z * 0.;
         float eg = smoothstep(vI.y * 1.05 + .10, vI.y * 1.05, mq) * step(.001, vI.y); totalEmissiveRadiance += uHot * eg * 5.;`);
     // vI is (flash, melt, leader, seed)
     s.fragmentShader = s.fragmentShader.replace('mq < vI.z * 1.05', 'mq < vI.y * 1.05').replace("base = mix(base, vec3(.95, .55, .16) * (.35 + dot(base, vec3(1.))), vI.z * 0. + step(.5, vI.y * 0. + vI.z) * 0.);", 'if (vI.z > .5 && kind < 2.5) base = mix(base, vec3(.80, .40, .07) * (.12 + 1.1 * wear * wear), .62);').replace('vec3(1., .62, .12) * vI.z * 0.', 'vec3(1., .55, .10) * vI.z * fr * (.55 + .25 * sin(uT * 4. + vM.y * 5.))');
@@ -54,7 +55,7 @@ export class Horde {
   // max: how many copies can be drawn at once, per kind
   constructor(scene, data, max, env) {
     this.k = {}; this.drawn = 0; for (const name in data) { const D = data[name], n = max[name] || 8, g = new THREE.InstancedBufferGeometry(); for (const a in D.geo) g.setAttribute(a, D.geo[a]); g.setIndex(D.index); const I = ['iA', 'iB', 'iC'].map(q => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(q, a); return a; });
-      const mesh = new THREE.Mesh(g, mobMat(D.tex, env, HOT[name])); mesh.customDepthMaterial = depthMat(D.tex); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; g.setDrawRange(0, D.full); mesh.onBeforeShadow = () => g.setDrawRange(D.full, D.low); mesh.onAfterShadow = () => g.setDrawRange(0, D.full); g.instanceCount = 0; scene.add(mesh); this.k[name] = { D, I, n, mesh, c: 0 }; }
+      const mesh = new THREE.Mesh(g, mobMat(D.tex, env, HOT[name])); mesh.customDepthMaterial = depthMat(D.tex); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; g.setDrawRange(...D.main); mesh.onBeforeShadow = () => g.setDrawRange(...D.low); mesh.onAfterShadow = () => g.setDrawRange(...D.main); g.instanceCount = 0; scene.add(mesh); this.k[name] = { D, I, n, mesh, c: 0 }; }
   }
   begin() { for (const k in this.k) this.k[k].c = 0; }
   // m: a monster from war.js; its picture state lives in m.v

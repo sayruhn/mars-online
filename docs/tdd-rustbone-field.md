@@ -1,0 +1,14 @@
+# Rustbone Field: what the tests prove
+
+Journeys: a pack sleeps until the hero is near, then wakes together; a monster walks up, warns, bites; stepping away avoids the bite; area skills hit everything in the circle once per cast and push; pulls drag; kills give xp, levels, loot; gear is worn when better, else turned to gold; every 110 kills a rift opens round the hero; the field refills; progress is saved and reloaded safely; coming back resets the field.
+
+| Stage | Commit | Result |
+|---|---|---|
+| RED, rules | `848cef8` test: farming map rules | 32 new tests fail (no `js/war.js`) |
+| GREEN, rules | `b0f81a3` | `node --test`: 41 pass, 0 fail |
+| RED, aim and saving | test: crowd aim, saved progress, field reset and two new keys | 7 fail |
+| GREEN | Crowd aim, saved progress, field reset, keys G and B | 48 pass, 0 fail |
+
+Rule-break check: 19 deliberate breaks of `war.js` (bite range, push, xp, loot, rift count, dead bite) were each caught by at least one test after `bites the dead` was added.
+
+Coverage: `war.js` and `logic.js` 100% lines, about 91% branches. Not covered by tests: drawing (`farm.js`, `field.js`, `mobs.js`), checked in the browser with pictures and a 60-second bot run per class (no falls, levels 1 to 6, 555 to 620 monsters alive).
