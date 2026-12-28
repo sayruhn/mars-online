@@ -7,7 +7,9 @@ export const KINDS = {
   hound: { n: 'หมาเถ้า', hp: 235, dmg: 1.3, speed: 6.9, r: .50, reach: 1.5, wind: .38, rest: 1.05, sight: 16, mass: 1, xp: 7, gold: .28, globe: .05, gear: .03 },
   husk: { n: 'ทหารซาก', hp: 370, dmg: 2, speed: 3.7, r: .48, reach: 1.7, wind: .55, rest: 1.0, sight: 13, mass: 1.6, xp: 10, gold: .34, globe: .06, gear: .045 },
   brute: { n: 'ยักษ์เขาเหล็ก', hp: 1700, dmg: 8, speed: 3.1, r: .95, reach: 2.7, wind: .95, rest: 1.3, sight: 15, mass: 6, xp: 48, slam: 2.5, gold: .9, globe: .35, gear: .22 },
-  boss: { n: 'ราชาสนิม', hp: 22000, dmg: 15, speed: 3.6, r: 1.5, reach: 4.2, wind: 1.05, rest: 1.1, sight: 19, mass: 60, xp: 900, slam: 4.2, gold: 1, globe: 1, gear: 1 } };
+  boss: { n: 'ราชาสนิม', hp: 22000, dmg: 15, speed: 3.6, r: 1.5, reach: 4.2, wind: 1.05, rest: 1.1, sight: 19, mass: 60, xp: 900, slam: 4.2, gold: 1, globe: 1, gear: 1, phases: [.6, .3] } };
+// what each call of the Rust King brings: his guard rises round him and he shakes the ground
+const CALLS = [{ husk: 8 }, { husk: 6, brute: 2 }];
 export const SLOTS = { weapon: 'อาวุธ', armor: 'เกราะ', wing: 'ปีก', ring: 'แหวน' };
 export const RANKS = [{ n: 'ธรรมดา', col: '#d8d2c4', k: 1 }, { n: 'เวท', col: '#6fa8ff', k: 1.4 }, { n: 'หายาก', col: '#ffd84a', k: 2 }, { n: 'ตำนาน', col: '#ff7a2a', k: 3 }];
 const NAMES = { weapon: ['คมเหล็กค้างคืน', 'เขี้ยวเถ้า', 'ดาวตกคมเดียว', 'คำสาบานสุดท้าย'], armor: ['เปลือกสนิม', 'เกราะไฟมอด', 'กระดูกราชา', 'หัวใจโอลิมปัส'], wing: ['ปีกฝุ่น', 'ปีกถ่านแดง', 'ปีกพายุดำ', 'ปีกสุริยคราส'], ring: ['ห่วงโซ่ขาด', 'แหวนตาเถ้า', 'วงโคจรโฟบอส', 'ตราเจ้าสนิม'] };
@@ -44,7 +46,7 @@ export class War {
   block(x, z, r) { const l = this.walls.m.get(this.walls.key(Math.floor(x / 5), Math.floor(z / 5))); return collide(x, z, r, l || [], this.edge); }
   spawn(kind, x, z, { chief = false, camp = null, st = 'rise', awake = false } = {}) {
     const K = KINDS[kind], g = grow(this.level), size = (chief ? 1.38 : 1) * (.93 + this.rnd() * .14), hp = K.hp * g * (chief ? 5 : 1), a = this.rnd() * 6.283;
-    const m = { id: this.id++, kind, K, chief, camp, x, z, hx: x, hz: z, yaw: a, r: K.r * (chief ? 1.25 : 1), size, hp, max: hp, xp: Math.round(K.xp * (1 + .09 * (this.level - 1)) * (chief ? 5 : 1)), st, t: 0, awake, wake: -1, lost: 0, kx: 0, kz: 0, sp: 0, hurt: 0, side: this.rnd() * 2 - 1, wx: 0, wz: 0, seen: 0 };
+    const m = { id: this.id++, kind, K, chief, camp, x, z, hx: x, hz: z, yaw: a, r: K.r * (chief ? 1.25 : 1), size, hp, max: hp, xp: Math.round(K.xp * (1 + .09 * (this.level - 1)) * (chief ? 5 : 1)), st, t: 0, awake, wake: -1, lost: 0, kx: 0, kz: 0, sp: 0, hurt: 0, side: this.rnd() * 2 - 1, wx: 0, wz: 0, seen: 0, phase: 0, guard: null, big: false };
     if (camp) camp.left++; this.mobs.push(m); return m;
   }
   // put the missing monsters of a camp back
@@ -54,6 +56,12 @@ export class War {
       for (let t = 0; t < 40; t++) { const a = this.rnd() * 6.283, d = Math.sqrt(this.rnd()) * (c.r - .1); let px = c.x + Math.sin(a) * d, pz = c.z + Math.cos(a) * d; const [bx, bz] = this.block(px, pz, r); if (Math.hypot(bx - px, bz - pz) > .01) continue; if (hero && Math.hypot(px - hero.x, pz - hero.z) < 5) { if (t > 30) { const l = Math.hypot(px - hero.x, pz - hero.z) || 1; px = hero.x + (px - hero.x) / l * 5; pz = hero.z + (pz - hero.z) / l * 5; } else continue; } x = px; z = pz; if (t > 25 || !this.mobs.some(m => m.hp > 0 && Math.abs(m.x - px) < 2 && Math.hypot(m.x - px, m.z - pz) < (m.r + r) * 1.15)) break; }
       const chief = boss && k !== 'boss'; if (chief) boss = false; this.spawn(k, x, z, { camp: c, st, chief }); }
     c.wait = 0;
+  }
+  // The king at a phase mark: his guard rises in a ring round him and he winds up a quake that covers the court.
+  call(b) {
+    const n = b.phase++, mix = CALLS[Math.min(n, CALLS.length - 1)], list = []; for (const k in mix) for (let i = 0; i < mix[k]; i++) list.push(k);
+    list.forEach((k, i) => { const a = i / list.length * 6.283 + this.rnd() * .3, d = 3.4 + (i % 2) * 1.6 + this.rnd() * .6, [x, z] = this.block(b.x + Math.sin(a) * d, b.z + Math.cos(a) * d, KINDS[k].r); const g = this.spawn(k, x, z, { awake: true }); g.guard = b; g.t = -i * .08; });
+    b.st = 'wind'; b.t = 0; b.big = true; b.wx = b.x; b.wz = b.z; const r = b.K.slam * 1.6; this.out.push({ type: 'phase', n: n + 1, m: b }, { type: 'warn', x: b.x, z: b.z, r, T: 1.3 });
   }
   wakeUp(m) { if (m.awake) return; m.awake = true; m.lost = 0; m.wake = -1; for (const o of this.mobs) if (!o.awake && o.wake < 0 && o.hp > 0 && Math.hypot(o.x - m.x, o.z - m.z) < 9) o.wake = .06 + this.rnd() * .45; }
   gain(xp) { this.xp += xp; while (this.xp >= needXp(this.level)) { this.xp -= needXp(this.level); this.level++; this.out.push({ type: 'level', level: this.level }); } }
@@ -75,12 +83,13 @@ export class War {
   tick(dt, hero) {
     if (dt <= 0) return this.flush(); this.time += dt; const L = this.mobs, live = []; for (const m of L) if (m.hp > 0) live.push(m); this.grid.fill(live); const up = hero.alive;
     for (const m of live) {
-      const K = m.K; m.t += dt; m.hurt = Math.max(0, m.hurt - dt * 5); const dx = hero.x - m.x, dz = hero.z - m.z, d = Math.hypot(dx, dz) || 1e-6; if (m.st === 'rise') { if (m.t > .9) { m.st = 'idle'; m.t = 0; } else continue; }
+      const K = m.K; m.t += dt; m.hurt = Math.max(0, m.hurt - dt * 5); const dx = hero.x - m.x, dz = hero.z - m.z, d = Math.hypot(dx, dz) || 1e-6; if (m.guard && m.guard.hp <= 0) { m.hp = 0; m.st = 'die'; m.t = 0; continue; } if (m.st === 'rise') { if (m.t > .9) { m.st = 'idle'; m.t = 0; } else continue; }
       if (!m.awake) { if (m.wake >= 0 && (m.wake -= dt) < 0) { m.wake = -1; m.awake = true; m.lost = 0; } else if (up && d < K.sight) this.wakeUp(m); }
       else if (!up || d > Math.max(26, K.sight * 1.7)) { if ((m.lost += dt) > (up ? 2 : .6)) { m.awake = false; m.st = 'idle'; if (m.rift) { m.hp = 0; m.st = 'die'; m.t = 0; } } } else m.lost = 0;
+      if (K.phases && m.phase < K.phases.length && m.hp < m.max * K.phases[m.phase]) this.call(m);
       let vx = 0, vz = 0, face = null; const reach = K.reach * (m.chief ? 1.2 : 1);
       if (m.st === 'hurt') { if (m.t > .22) { m.st = 'idle'; m.t = 0; } }
-      else if (m.st === 'wind') { if (!K.slam) face = [dx, dz]; if (m.t >= K.wind) { const hitR = K.slam ? K.slam * (m.chief ? 1.25 : 1) : 0, ok = K.slam ? Math.hypot(hero.x - m.wx, hero.z - m.wz) < hitR + .3 : d < reach + .55; if (K.slam) this.out.push({ type: 'slam', x: m.wx, z: m.wz, r: hitR, m }); if (ok && up) this.out.push({ type: 'bite', dmg: K.dmg * (m.chief ? 1.6 : 1), m }); m.st = 'rest'; m.t = 0; } }
+      else if (m.st === 'wind') { if (!K.slam) face = [dx, dz]; if (m.t >= (m.big ? 1.3 : K.wind)) { const hitR = K.slam ? K.slam * (m.chief ? 1.25 : 1) * (m.big ? 1.6 : 1) : 0, ok = K.slam ? Math.hypot(hero.x - m.wx, hero.z - m.wz) < hitR + .3 : d < reach + .55; if (K.slam) this.out.push({ type: 'slam', x: m.wx, z: m.wz, r: hitR, m }); if (ok && up) this.out.push({ type: 'bite', dmg: K.dmg * (m.chief ? 1.6 : 1) * (m.big ? 1.5 : 1), m }); m.big = false; m.st = 'rest'; m.t = 0; } }
       else if (m.st === 'rest') { face = [dx, dz]; if (m.t > K.rest) { m.st = 'idle'; m.t = 0; } }
       else if (m.awake && up) {
         face = [dx, dz]; if (d <= reach + .1) { m.st = 'wind'; m.t = 0; if (K.slam) { const q = Math.min(d, reach * .8); m.wx = m.x + dx / d * q; m.wz = m.z + dz / d * q; this.out.push({ type: 'warn', x: m.wx, z: m.wz, r: K.slam * (m.chief ? 1.25 : 1), T: K.wind }); } }

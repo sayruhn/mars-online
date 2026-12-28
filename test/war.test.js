@@ -114,3 +114,17 @@ test('monsters that stand ready when the hero levels up away from them grow with
 test('coming back to the field: nobody chases, everyone is healed and home, old loot is gone', () => {
   const w = make(), h = { x: 0, z: 9, alive: true }; run(w, h, 2); w.hit(0, 0, 3, 40); w.drop({ kind: 'gold', n: 5 }, 0, 0); w.openRift(h); w.reset(); assert.equal(w.mobs.length, 26); assert.ok(w.mobs.every(m => !m.awake && m.hp === m.max && !m.rift)); assert.equal(w.drops.length, 0);
 });
+test('the Rust King calls his guard at 60 and 30 percent of his life, once each, and it rises round him', () => {
+  const [w, b] = one('boss', 0, 0), h = { x: 0, z: 12, alive: true }; let ev = run(w, h, .5); assert.equal(ev.filter(e => e.type === 'phase').length, 0);
+  b.hp = b.max * .59; ev = run(w, h, .3); const p1 = ev.filter(e => e.type === 'phase'); assert.equal(p1.length, 1); assert.equal(p1[0].n, 1); assert.equal(p1[0].m, b);
+  const guard = w.mobs.filter(m => m !== b && m.hp > 0); assert.ok(guard.length >= 6, 'guard ' + guard.length); for (const g of guard) { const d = Math.hypot(g.x - b.x, g.z - b.z); assert.ok(d > 2 && d < 8, 'distance ' + d); assert.ok(g.awake); }
+  b.hp = b.max * .5; ev = run(w, h, .5); assert.equal(ev.filter(e => e.type === 'phase').length, 0, 'no second call in the same phase');
+  b.hp = b.max * .29; ev = run(w, h, .3); const p2 = ev.filter(e => e.type === 'phase'); assert.equal(p2.length, 1); assert.equal(p2[0].n, 2); assert.ok(w.mobs.some(m => m.kind === 'brute' && m.hp > 0), 'the second call brings a brute');
+});
+test('each call shakes the ground: a warning ring first, then a blow that only reaches a hero who stays', () => {
+  for (const [z, hurt] of [[3, true], [14, false]]) { const [w, b] = one('boss', 0, 0), h = { x: 0, z, alive: true }; run(w, h, .2); b.hp = b.max * .5; const ev = run(w, h, 2.2); const warn = ev.find(e => e.type === 'warn' && e.r >= 6), slam = ev.find(e => e.type === 'slam' && e.r >= 6); assert.ok(warn && slam, 'ring and blow'); assert.ok(warn.T >= .8, 'time to step out'); assert.equal(ev.some(e => e.type === 'bite' && e.m === b && e.dmg > 0), hurt, 'hero at ' + z); }
+});
+test('when the king falls his guard crumbles with him: no kills, no loot for them, and the court is clear within a second', () => {
+  const [w, b] = one('boss', 0, 0), h = { x: 0, z: 12, alive: true }; b.hp = b.max * .2; run(w, h, .3); const guard = w.mobs.filter(m => m.guard === b); assert.ok(guard.length >= 6); const kills = w.kills, drops = w.drops.length;
+  w.hit(0, 0, 1.8, 1e9); run(w, h, 1); assert.equal(w.kills, kills + 1, 'only the king counts'); assert.ok(guard.every(m => m.hp <= 0), 'guard gone'); assert.ok(w.drops.length > drops, 'the king left his loot'); assert.ok(w.drops.filter(d => d.d.kind === 'gear' && d.d.rank === 3).length >= 1, 'a legendary piece');
+});

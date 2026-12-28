@@ -258,7 +258,11 @@ def brute():
         for i in range(3): m.add(orb(None, c + ar([g * .06 * i, -.08 * i, 0]), 'all', -.05, 1.5, lambda u, v, a, e: .02 * np.cos(a * 7), 24, 8, rad=lambda e, t, i=i: .29 - .025 * i, squash=(1, .85, 1.1), lip=False), 'enamel', ('#5a3a2a', '#2f2829', '#5a3a2a')[i], f'paul.{s}', trim=.028, orn=3)
         for px, pz, l in ((.06, .12, .34), (.12, 0, .44), (.06, -.13, .36)): q = c + ar([g * px, .20, pz]); m.add(tube([q - [0, .06, 0], q + ar([g * l * .35, l * .45, 0]), q + ar([g * l * .45, l, -.04])], lambda v: .050 * (1 - v) ** .8 + .004, 7, 6), 'bone', '#6d5c48', f'paul.{s}')
     # head: iron mask, tusks and a wide pair of horns
-    hc = J['head'] + ar([0, .08, .04]); m.add(orb(None, hc, 'all', -.8, 1.5, lambda u, v, a, e: .016 * np.exp(-(np.abs(np.sin(a)) / .12)) - .035 * np.exp(-((e - .12) / .14) ** 2) * (np.abs(a) < .8), 28, 14, rad=lambda e, t: .142, squash=(1, 1.08, 1.05), lip=False), 'enamel', '#3b2f2c', 'head', trim=.014, orn=7); m.both(gem(hc + [.052, .022, .125], .024, (.2, 0, 1), .5, 6), 'glow', EMBER, 'head', glow=1)
+    hc = J['head'] + ar([0, .08, .04]); m.add(orb(None, hc, 'all', -.8, 1.5, lambda u, v, a, e: .016 * np.exp(-(np.abs(np.sin(a)) / .12)) - .035 * np.exp(-((e - .12) / .14) ** 2) * (np.abs(a) < .8), 28, 14, rad=lambda e, t: .142, squash=(1, 1.08, 1.05), lip=False), 'enamel', '#5a4a44', 'head', trim=.014, orn=7); m.both(gem(hc + [.052, .022, .125], .024, (.2, 0, 1), .5, 6), 'glow', EMBER, 'head', glow=1)
+    m.add(leaf([hc + [-.10, .060, .090], hc + [0, .098, .122], hc + [.10, .060, .090]], lambda v: .036 * (1 - .35 * abs(v - .5) * 2), (0, 1, .3), 12, 2, thick=.020), 'enamel', '#3a302c', 'head', trim=.012, orn=3)
+    m.add(leaf([hc + [0, .050, .150], hc + [0, -.020, .162], hc + [0, -.075, .145]], .024, (0, .2, 1), 8, 2, thick=.014), 'steel', '#7a7074', 'head', trim=0)
+    m.both(leaf([hc + [.095, .010, .110], hc + [.115, -.060, .080], hc + [.090, -.110, .045]], lambda v: .046 * (1 - .25 * v), (1, 0, .35), 8, 2, thick=.016), 'enamel', '#3a302c', 'head', trim=.012, orn=3)
+    for i in range(4): x = -.045 + .030 * i; m.add(leaf([hc + [x, -.055, .138], hc + [x, -.128, .082]], knife(.011), (0, 0, 1), 3, 1, thick=.008), 'steel', '#8a8488', 'head')
     m.both(tube([hc + [.10, .08, .0], hc + [.27, .12, .02], hc + [.42, .24, .06], hc + [.44, .46, .12]], lambda v: .064 * (1 - v) ** .65 + .004, 14, 8, rings=12, ringh=.10), 'bone', '#8a765a', 'head'); m.both(tube([hc + [.06, -.09, .10], hc + [.10, -.08, .20], hc + [.10, .02, .25]], lambda v: .024 * (1 - v) ** .7 + .002, 7, 6), 'bone', '#e8dcc0', 'head')
     ham = [(tube([(0, -.55, 0), (0, .95, 0)], .034, 5, 7, rings=14, ringh=.1), 'leather', '#2a1c16', {})]
     for z in (1, -1): ham += [(lathe([(.135, 0), (.175, .10), (.175, .22), (.215, .27), (.215, .33), (.12, .36), (0, .35)], (0, 1.0, 0), (0, 0, z), 8), 'enamel', '#3f3a3e', dict(trim=0, orn=0)), (lathe([(.18, .125), (.186, .14), (.186, .18), (.18, .195)], (0, 1.0, 0), (0, 0, z), 8), 'glow', EMBER, dict(glow=.9))]
@@ -291,7 +295,7 @@ def boss():
     k.ring(h - .03, h + .07, .030, DARK, 'hips', nu=44, nv=4, trim=.012, orn=7); m.add(gem(k.hit(h + .02, 0, .04), .06, h=.7, k=6), 'glow', HOT, 'hips', glow=1)
     for lay, (l, w, c_) in enumerate([(.72, .11, DARK), (.50, .10, MAIN)]):
         for a in (.55, 1.15, 1.80, 2.45): g, mt, c2, bn, o = k.panel(a, h + .01, l, w, c_, skirt(h, legs=.6), out=.04 + .02 * lay, flare=.16, mat='enamel', n=12, m=3, tip=.55, trim=.010, orn=6 if lay else 1, glow=.25); m.both(g, mt, c2, bn, **o)
-    for a, l, w in ((0, .86, .13), (PI, .98, .20)): g, mt, c2, bn, o = k.panel(a, h, l, w, '#4a0d0a', skirt(h, legs=.5), mat='cloth', n=12, m=3, trim=.014, orn=5); m.add(g, mt, c2, bn, **o)
+    for a, l, w in ((0, .86, .13), (PI, .98, .20)): g, mt, c2, bn, o = k.panel(a, h, l, w, '#4a0d0a', skirt(h, legs=.12), mat='cloth', n=12, m=3, trim=.014, orn=5); m.add(g, mt, c2, bn, **o)
     k.arm(MAIN, DARK, rings=2, flare=.05, off=.014); k.leg(MAIN, DARK, '#1a1516', off=.014); k_ = k
     # shoulders like a ruined gate
     for s, g in (('L', 1), ('R', -1)):
@@ -301,6 +305,10 @@ def boss():
     # crown and face
     hc = J['head'] + ar([0, .075, .020]); m.add(orb(None, hc, 'all', lambda a: -.95 + .3 * g_(abs(a) - 2.2, 1.), 1.5, lambda u, v, a, e: .014 * np.exp(-(np.abs(np.sin(a)) / .1)) - .026 * np.exp(-((e - .05) / .10) ** 2) * (np.abs(a) < .8), 40, 18, rad=lambda e, t: .118, squash=(.90, 1.22, 1.05), lip=False), 'enamel', DARK, 'head', trim=.010, orn=7); m.both(gem(hc + [.036, .008, .106], .018, (.2, .1, 1), .5, 6), 'glow', HOT, 'head', glow=1)
     m.add(lathe([(.120, .055), (.132, .075), (.132, .110), (.122, .125)], hc, (0, 1, 0), 18), 'gold', GOLD, 'head')
+    m.add(leaf([hc + [-.09, .025, .072], hc + [0, .046, .128], hc + [.09, .025, .072]], lambda v: .030 * (1 - .4 * abs(v - .5) * 2), (0, 1, .35), 12, 2, thick=.012), 'gold', GOLD, 'head', trim=0)
+    m.both(leaf([hc + [.080, -.01, .088], hc + [.086, -.06, .060], hc + [.065, -.11, .032]], lambda v: .038 * (1 - .3 * v), (1, 0, .35), 8, 2, thick=.012), 'enamel', DARK, 'head', trim=.008, orn=3)
+    m.add(leaf([hc + [-.05, -.11, .062], hc + [0, -.136, .074], hc + [.05, -.11, .062]], .028, (0, -.3, 1), 8, 2, thick=.012), 'gold', GOLD, 'head', trim=0)
+    for i in range(5): x = -.036 + .018 * i; m.add(leaf([hc + [x, -.052, .122], hc + [x, -.100, .095]], knife(.008), (0, 0, 1), 3, 1, thick=.006), 'steel', '#8a8488', 'head')
     for i in range(9): a = (i - 4) / 9 * 2 * PI; l = .34 - .035 * abs(i - 4); d = ar([sin(a), 0, cos(a)]); m.add(leaf([hc + d * .118 + [0, .06, 0], hc + d * .150 + [0, .06 + l * .5, 0], hc + d * .20 + [0, .06 + l, 0]], knife(.030), d, 8, 2, thick=.012), 'gold', GOLD, 'head', trim=0)
     for sx in (1, -1): m.add(tube([hc + [sx * .10, .06, -.02], hc + [sx * .24, .12, -.08], hc + [sx * .34, .28, -.12], hc + [sx * .30, .48, -.08]], lambda v: .036 * (1 - v) ** .7 + .003, 14, 7, rings=12, ringh=.1), 'bone', '#3a3032', 'head')
     # torn cape
