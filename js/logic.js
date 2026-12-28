@@ -16,7 +16,7 @@ export const turn = ([x, z], yaw) => [x * Math.cos(yaw) + z * Math.sin(yaw), z *
 export function actionFor(code) {
   const s = KEYS.skill.indexOf(code); if (s >= 0) return { type: 'skill', slot: s };
   const i = KEYS.item.indexOf(code); if (i >= 0) return { type: 'item', slot: i };
-  return { Space: { type: 'roll' }, KeyF: { type: 'talk' }, KeyQ: { type: 'camera', by: 1 }, KeyE: { type: 'camera', by: -1 }, KeyC: { type: 'heroes' }, KeyT: { type: 'tour' }, KeyG: { type: 'field' }, KeyB: { type: 'bag' }, KeyK: { type: 'skills' }, KeyP: { type: 'tree' }, ShiftLeft: { type: 'rush' }, ShiftRight: { type: 'rush' }, Enter: { type: 'enter' }, Escape: { type: 'close' } }[code] || null;
+  return { Space: { type: 'roll' }, KeyF: { type: 'talk' }, KeyQ: { type: 'camera', by: 1 }, KeyE: { type: 'camera', by: -1 }, KeyC: { type: 'heroes' }, KeyT: { type: 'tour' }, KeyG: { type: 'field' }, KeyB: { type: 'bag' }, KeyK: { type: 'skills' }, KeyP: { type: 'tree' }, Tab: { type: 'who' }, ShiftLeft: { type: 'rush' }, ShiftRight: { type: 'rush' }, Enter: { type: 'enter' }, Escape: { type: 'close' } }[code] || null;
 }
 
 // Push a round body out of circles {x,z,r} and turned boxes {x,z,w,d,a}, and keep it inside the town.
