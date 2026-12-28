@@ -37,6 +37,9 @@ Journeys: a pack sleeps until the hero is near, then wakes together; a monster w
 | RED, aim | `test/logic.test.js`: the comet and the arrow storm are placed skills, the eclipse and the lava quake centre on the hero | 1 fail (the ice comet is placed) |
 | GREEN, aim | `12b07ea` `PLACED` and `CENTRED` in `js/logic.js`; the crowd aim in the hunt follows `aimKind` | 93 pass; break (comet taken out of `PLACED`) caught |
 | Balance | bot arena: a fresh level 51 character stands in a ring of husks that keeps refilling for 20 s, skills fire on cooldown, 2 to 3 runs each. Job 1: knight 332, mage 319, archer 383. Job 2: knight 393, mage 435, archer 445 (the dragon breath became a 100 degree fan with power 4.2, the lava quake 7.4, the sky lance hits 1.4 m wide). Roaming 30 s bot at job 2: 191 to 209, 189 to 198, 186 to 303 (noisy) | job 2 within 12 percent across classes |
+| RED, third map | `test/land.test.js`: three maps `rust`, `frost`, `star`; the chasm is for level 50 and up and bites hardest; it has its own crystal colours; every map has its own name and boss | 1 fail (two maps) |
+| GREEN, third map | `3409ae2` `STAR` in `js/land.js` (edge 84, seven cracks, giants in every camp), the Starfall Chasm in `js/maps.js` (base 50, harm 1.5, violet theme), crystal spires take `theme.crystal` in `js/field.js`; `100c342` the online count lists the third map | 93 pass; break (base 50 set to 25) caught, 1 fail |
+| Browser | the waystone menu lists three maps with key 3; the chasm holds 593 monsters, violet crystal spires, purple cracks and lamps, the Starfall Warlord on the throne; a fresh level 51 second-job hero roams 30 s without falling (lowest life 37 to 45 of 100; kills knight 99, mage 110, archer 177) | pictures s1-menu, s1-gate, s1-crystal, s1-fight, s1-court |
 
 Rule-break check: 19 deliberate breaks of `war.js` (bite range, push, xp, loot, rift count, dead bite) were each caught by at least one test after `bites the dead` was added.
 
