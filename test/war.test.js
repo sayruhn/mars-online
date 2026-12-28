@@ -170,3 +170,10 @@ test('online: what the server credits lands on this hero even though the field i
   const e = w.receive({ kind: 'gold', n: 25 }); assert.equal(w.gold, 25); assert.equal(e.type, 'take'); const g = w.receive({ kind: 'gear', slot: 'sword', rank: 1, pow: 9, n: 'ดาบ' }); assert.ok(g.worn); assert.equal(w.gear.sword.pow, 9);
   w.gain(999999); assert.equal(w.level, 2, 'plain gain is still ignored in a shared field');
 });
+test('a map with a base level: its monsters are as strong and as rewarding as that level even for a low hero, and bite harder', () => {
+  const a = make([], { base: 25, harm: 1.5 }), b = make([]); a.level = b.level = 3; const ma = a.spawn('scuttler', 0, 3), mb = b.spawn('scuttler', 0, 3);
+  near(ma.max / mb.max, (1 + .2 * 24) / (1 + .2 * 2), .02); assert.ok(ma.xp > mb.xp * 2.5, 'more experience per kill'); assert.equal(a.lv(), 25); assert.equal(b.lv(), 3);
+  a.level = 40; assert.ok(a.spawn('scuttler', 0, 3).max > ma.max, 'above the base the hero level counts');
+  const [w, m] = one('husk', 0, 1.4, { harm: 1.5 }), h = { x: 0, z: 0, alive: true }; let ev = []; for (let i = 0; i < 600 && !ev.some(e => e.type === 'bite'); i++) ev.push(...w.tick(1 / 60, h)); const bite = ev.find(e => e.type === 'bite'); assert.ok(bite, 'bitten'); near(bite.dmg, KINDS.husk.dmg * 1.5); void m;
+  const loot = []; for (let i = 0; i < 300; i++) loot.push(...rollLoot('brute', { level: a.lv(), rnd: a.rnd })); assert.ok(loot.some(d => d.kind === 'gear' && d.pow > 40), 'gear found there is of that level');
+});

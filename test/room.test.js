@@ -43,3 +43,11 @@ test('bad input cannot break the room: unknown players are ignored, numbers are 
   r.move('a', { map: 'field', x: 0, z: 0, yaw: 0, run: 0, alive: true }); r.hit('a', { x: 0, z: 0, r: 1e9, dmg: Infinity, push: 1e9 }); r.tick(.05); const s = r.snapshot('a'); assert.ok(s.ev.filter(e => e.type === 'die').length <= 2);
   r.hit('a', { x: 0, z: 0, r: 'big', dmg: 'lots' }); r.tick(.05); assert.ok(true, 'still alive');
 });
+test('one room, several maps: each map runs its own monsters, and a player hears only about the map they stand in', () => {
+  const r = new Room({ maps: { rust: { camps: [camp({ x: 10, z: 0, mix: { scuttler: 3 } })] }, frost: { camps: [camp({ x: 10, z: 0, mix: { hound: 4 } })], base: 25, harm: 1.5 } }, rnd: rng(7) });
+  assert.deepEqual(r.maps, ['town', 'away', 'rust', 'frost']); r.join('a', { name: 'Ann', cls: 'ironvow' }); r.join('b', { name: 'Bob', cls: 'zephyr' });
+  r.move('a', { map: 'rust', x: 10, z: 0, yaw: 0, run: 0, alive: true }); r.move('b', { map: 'frost', x: 10, z: 0, yaw: 0, run: 0, alive: true }); r.tick(.05); assert.deepEqual(r.counts(), { rust: 1, frost: 1 });
+  const sa = r.snapshot('a'), sb = r.snapshot('b'); assert.equal(sa.map, 'rust'); assert.deepEqual(sa.p, [], 'Bob is on another map'); assert.equal(sa.m.length, 3); assert.ok(sa.m.every(m => m[1] === 'scuttler')); assert.equal(sb.m.length, 4); assert.ok(sb.m.every(m => m[1] === 'hound')); assert.ok(sb.m[0][6] > sa.m[0][6] * 3, 'the ice map is of a higher level');
+  r.hit('a', { x: 10, z: 0, r: 9, dmg: 1e6 }); run(r, 1.5); const ea = r.snapshot('a').ev, eb = r.snapshot('b').ev; assert.equal(ea.filter(e => e.type === 'die').length, 3); assert.equal(eb.filter(e => e.type === 'die').length, 0, 'Bob heard nothing of it'); assert.equal(r.wars.frost.mobs.filter(m => m.hp > 0).length, 4);
+  r.move('a', { map: 'moon' }); assert.equal(r.players.get('a').map, 'rust', 'an unknown map is ignored'); r.move('a', { map: 'frost', x: 10, z: 0 }); r.tick(.05); assert.deepEqual(r.snapshot('b').p.map(p => p.id), ['a'], 'now they meet'); assert.deepEqual(r.counts(), { rust: 0, frost: 2 });
+});
