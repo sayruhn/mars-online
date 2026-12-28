@@ -1,6 +1,6 @@
 // The farming maps: which land each one is drawn on, how strong its monsters are, what it is called and what colour it is.
 // Pure data, no three.js, so the server reads the same list.
-import { RUST, FROST } from './land.js';
+import { RUST, FROST, STAR } from './land.js';
 
 // base: the monsters are at least this level however low the hero is. harm: how much harder they bite than on the first map.
 // theme: colours the browser draws with. hot: the glow in the monsters' cracks. burst: the sparks when each kind falls.
@@ -20,5 +20,13 @@ export const MAPS = [
       lamp: '#48c8ff', brazier: '#58c0ff', flame: ['#48c0ff', '#b8ecff', '#2a8aff'], ember: '#7ad8ff', ash: '#e8f2ff', snow: true, cloth: '#0c2a5a', bone: '#dfe6ee', grey: '#9aa6b4', stone: [3.4, 3.8, 4.6], dark: [2.4, 2.7, 3.2],
       soil: [.86, .90, .98], snowK: .82, rock: [1.5, 1.7, 2.1], pave: [.84, .90, 1.02], crack: [[.004, .02, .05], [.06, .45, .95], [.55, 1.0, 1.6]], rim: [.10, .55, .95], tint: [.02, .12, .30], haze: [.075, .09, .12], chart: [[80, 200, 255], [150, 165, 185], [205, 215, 230], '#2a3340'], dust: [.70, .78, .92], glow: [.2, .9, 1.6], big: '#48c8ff', spark: '#d8f4ff', rage: '#2a9aff', giant: true, shards: true },
     hot: { scuttler: '#38c8ff', hound: '#2aa0ff', husk: '#48b0ff', brute: '#40d0ff', boss: '#20b0ff' },
-    burst: { scuttler: ['#4ad0ff', '#a0f0ff'], hound: ['#2a90ff', '#c0e8ff'], husk: ['#58b8ff', '#8a9ab0'], brute: ['#3ad0ff', '#e0f8ff'], boss: ['#20a0ff', '#d0f0ff'] } }];
+    burst: { scuttler: ['#4ad0ff', '#a0f0ff'], hound: ['#2a90ff', '#c0e8ff'], husk: ['#58b8ff', '#8a9ab0'], brute: ['#3ad0ff', '#e0f8ff'], boss: ['#20a0ff', '#d0f0ff'] } },
+  { id: 'star', n: 'เหวดาวตก', en: 'Starfall Chasm', d: 'ปล่องที่ดาวตกถล่มทางใต้ ผลึกม่วงเรืองแสง ยักษ์เดินเป็นฝูง ของตกระดับสูงสุด', lv: 'แนะนำระดับ 50 ขึ้นไป (อาชีพ 2)', base: 50, harm: 1.5, boss: 'จอมทัพดาวตก', land: STAR,
+    regions: [{ n: 'ปากเหว', d: 'ทางเข้าเหว เดินเข้าแสงฟ้าเพื่อกลับเมือง', x: 0, z: 72, r: 14 }, { n: 'ลานจอมทัพดาวตก', d: 'บอสเฝ้าบัลลังก์ ยักษ์ล้อมแปดตัว', x: 28, z: -52, r: 20 }, { n: 'ทุ่งผลึกม่วง', d: 'ยักษ์เขาเหล็กทุกฝูง ระวังทุบซ้อน', x: -4, z: 30, r: 18 }, { n: 'ร่องแสงดาวตะวันตก', d: 'ร่องแสงเดินผ่านไม่ได้ อ้อมไป', x: -44, z: 10, r: 20 }, { n: 'สุสานดาวตก', d: 'หมาเถ้าฝูงใหญ่ ล้อมเร็ว', x: 46, z: 28, r: 18 }, { n: 'หุบเงาใต้', d: 'ฝูงผสมหนักที่สุด หัวหน้าฝูงบ่อย', x: -30, z: -34, r: 18 }],
+    all: 'ฝูงหนักที่สุด ยักษ์เขาเหล็กเดินเป็นฝูง ของตกระดับสูงสุด', fell: 'จอมทัพดาวตกล้มแล้ว ของตำนานตกที่บัลลังก์',
+    theme: { bg: '#100a18', fog: '#140e20', fogK: .013, hemi: ['#a088c8', '#2a1838', .76], moon: '#e0ccff', warm: '#d090ff', flash: ['#8a70b0', '#7a6298'],
+      lamp: '#c060ff', brazier: '#d070ff', flame: ['#c050ff', '#f0c0ff', '#8a20ff'], ember: '#d888ff', ash: '#9a8ab0', snow: false, cloth: '#2a0c4a', bone: '#d8cce0', grey: '#8a8296', stone: [3.9, 3.4, 4.6], dark: [2.6, 2.3, 3.2],
+      soil: [.36, .30, .42], snowK: 0, rock: [1.8, 1.5, 2.2], pave: [.90, .82, 1.02], crack: [[.02, .004, .05], [.55, .06, .95], [1.2, .50, 1.7]], rim: [.70, .12, .95], tint: [.16, .04, .30], haze: [.085, .068, .11], chart: [[200, 96, 255], [138, 120, 160], [60, 48, 76], '#1a1322'], dust: [.46, .36, .58], glow: [1.1, .25, 1.7], big: '#c060ff', spark: '#f0d0ff', rage: '#ff3ad0', giant: false, shards: true, crystal: ['#d9a0ff', '#f2d6ff'] },
+    hot: { scuttler: '#d060ff', hound: '#b040ff', husk: '#c858ff', brute: '#e070ff', boss: '#ff40e0' },
+    burst: { scuttler: ['#d070ff', '#f0c0ff'], hound: ['#a040ff', '#e8c8ff'], husk: ['#c060ff', '#8a7aa0'], brute: ['#d868ff', '#f8e0ff'], boss: ['#ff40e0', '#f0c0ff'] } }];
 export const MAP_OF = Object.fromEntries(MAPS.map(m => [m.id, m]));
