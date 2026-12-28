@@ -56,6 +56,8 @@ export function pointAim(x, z, cx, cz, range, yaw0 = 0) {
 // playing together: a friend within SHARE_R metres of the striker gets SHARE of a kill's experience (the striker keeps all of it)
 export const SHARE_R = 20, SHARE = .6;
 export const PLACED = ['meteor', 'rain', 'comet', 'arrowstorm'], CENTRED = ['nova', 'aura', 'pull', 'eclipse', 'lavaquake'];
+// loot plates on the screen: each plate is pushed up until it covers no plate below it. items [{x, y, w}] in px (y the plate's bottom), h the plate height; gives one y per item, in the same order
+export function stackLabels(items, h) { const out = items.map(o => o.y), order = items.map((o, i) => i).sort((a, b) => items[b].y - items[a].y), placed = []; for (const i of order) { const o = items[i]; let y = o.y; for (let guard = 0; guard < 64; guard++) { const hit = placed.find(p => Math.abs(p.x - o.x) < (p.w + o.w) / 2 && Math.abs(p.y - y) < h); if (!hit) break; y = hit.y - h; } out[i] = y; placed.push({ x: o.x, y, w: o.w }); } return out; }
 export const aimKind = s => PLACED.includes(s.fx) || s.far ? 'place' : s.ring || CENTRED.includes(s.fx) ? 'self' : 'dir';
 
 // Which skill to fire now: a fresh press is remembered for a moment, a held key keeps firing.

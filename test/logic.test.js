@@ -8,7 +8,7 @@ test('loot labels on the screen are pushed up so they never cover each other, li
   const far = stackLabels([{ x: 100, y: 300, w: 80 }, { x: 400, y: 300, w: 80 }], 20); assert.deepEqual(far, [300, 300], 'plates apart in x keep their place');
   const two = stackLabels([{ x: 100, y: 300, w: 80 }, { x: 110, y: 302, w: 80 }], 20); assert.equal(Math.max(...two), 302, 'the lowest plate stays where it is'); assert.ok(Math.abs(two[0] - two[1]) >= 20, 'the other is pushed clear of it');
   const three = stackLabels([{ x: 100, y: 300, w: 80 }, { x: 100, y: 300, w: 80 }, { x: 100, y: 300, w: 80 }], 20); assert.deepEqual([...three].sort((a, b) => b - a), [300, 280, 260], 'a pile stacks upward in steps of h');
-  const edge = stackLabels([{ x: 100, y: 300, w: 80 }, { x: 170, y: 300, w: 80 }], 20); assert.deepEqual(edge, [300, 300], 'plates that only touch at the edge do not move');
+  const edge = stackLabels([{ x: 100, y: 300, w: 80 }, { x: 180, y: 300, w: 80 }], 20); assert.deepEqual(edge, [300, 300], 'plates that only touch at the edge do not move');
 });
 import { CLASSES, ITEMS, KEYS } from '../js/data.js';
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`);

@@ -6,7 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { CLASSES, ITEMS, TIERS, KEYS, LABEL, PLACES } from './data.js';
-import { moveDir, turn, actionFor, collide, aim, pointAim, aimKind, Slots, Presses, SHARE_R, SHARE } from './logic.js';
+import { moveDir, turn, actionFor, collide, aim, pointAim, aimKind, Slots, Presses, SHARE_R, SHARE, stackLabels } from './logic.js';
 import { NODES, BRANCHES, PER_POINT, describe } from './tree.js';
 import { TIME, clamp, lerp, smooth } from './kit.js';
 import { makeSky } from './sky.js';
@@ -83,7 +83,7 @@ async function start() {
 
   // ----- state -----
   // farm: the map the hero hunts on now; farms: every map opened so far, kept ready. mapId: the last one chosen, remembered across visits
-  const farms = {}; let mode = '', farm = null, mapId = MAP_OF[store.get('mars.map')] ? store.get('mars.map') : MAPS[0].id, opening = false, dead = 0, saveT = 0, who = clamp(+store.get('mars.who') || 0, 0, 2), tier = 3, yaw = 0, yawTo = 0, spin = .35, stop = 0, stopT = 0, near = null, talkT = 0, slots, dash = null, zoom = 1; const pos = V(0, 0, 10), vel = V(), cp = V(), ct = V(), held = new Set(), press = new Presses(), mouse = { x: 0, y: 0, on: false }, ray = new THREE.Raycaster();
+  const farms = {}; let mode = '', farm = null, mapId = MAP_OF[store.get('mars.map')] ? store.get('mars.map') : MAPS[0].id, opening = false, dead = 0, saveT = 0, who = clamp(+store.get('mars.who') || 0, 0, 2), tier = 3, yaw = 0, yawTo = 0, spin = .35, stop = 0, stopT = 0, near = null, talkT = 0, slots, dash = null, zoom = 1, want = null; const pos = V(0, 0, 10), vel = V(), cp = V(), ct = V(), held = new Set(), press = new Presses(), mouse = { x: 0, y: 0, on: false }, ray = new THREE.Raycaster();
   // the aim ring on the ground under the mouse
   const ret = new THREE.Mesh(new THREE.RingGeometry(.5, .68, 40), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .5, depthWrite: false, fog: false })); ret.rotation.x = -Math.PI / 2; ret.visible = false; ret.renderOrder = 5; let stickDir = [0, 0]; const live = () => mode === 'town' || mode === 'field', SPOT = { gate: [0, -36], way: [-13, 25] }; const hero = () => heroes[who], C = () => CLASSES[who];
 // one character per class, saved in the browser as mars.char.<classId>; the old shared hunt record (mars.farm) and skill levels (mars.skills.<classId>) are taken over the first time
@@ -234,7 +234,9 @@ const drawRole = () => $('heroRole').textContent = CH().role() + ' · ' + CH().e
   function advance() { if (!CH().advance(heroLevel())) return false; saveChar(); const h = hero(), c = C().col; h.act = null; h.play('cast'); fx.flat('ring', pos, 4.4, c, 1.3, .16); fx.pillar(pos, c, 1.1, 7, 1.5); fx.burst(pos, C().col2, 90, 5, { up: 11, g: -3, life: 1.7, size: .24 }); fx.burst(pos, c, 60, 4, { up: 6, g: -2, life: 1.3, size: .2 }); sound.play('level'); drawRole(); drawDeck(); drawCard(); note(`เปลี่ยนอาชีพเป็น${CH().role()}แล้ว สกิลช่อง 9 และ 0 เปิด พลัง +25%`); feed(`${C().name} กลายเป็น${CH().role()}`, C().col2); return true; }
   function rise() { slots.rise(); if (!net.on) farm.war.reset(); dead = 0; hero().act = null; pos.set(farm.gate.x, 0, farm.gate.z - 9); hero().yaw = Math.PI; yaw = yawTo = 0; $('down').classList.remove('show'); camSnap = true; note('ลุกขึ้นใหม่ที่' + farm.regions[0].n); sound.play('rise'); }
   const goStop = i => { stop = (i + PLACES.length) % PLACES.length; const p = PLACES[stop]; $('tourNo').textContent = `จุดที่ ${p.no}`; $('tourName').textContent = p.n; $('tourText').textContent = p.d; };
-  const dirNow = () => { const k = moveDir(held), s = Math.hypot(...stickDir) > .2 ? stickDir : k; return turn(s, yaw); };
+  // a plate the player clicked: the hero walks to that drop by itself until a key or the stick takes over
+  const wantDir = () => { if (!want || mode !== 'field' || want.gone || !farm.war.drops.includes(want)) { want = null; return [0, 0]; } const dx = want.x - pos.x, dz = want.z - pos.z, d = Math.hypot(dx, dz); if (d < 1.3) { want = null; return [0, 0]; } return turn([dx / d, dz / d], -yaw); };
+  const dirNow = () => { const k = moveDir(held), s = Math.hypot(...stickDir) > .2 ? stickDir : k; if (s[0] || s[1]) { want = null; return turn(s, yaw); } return turn(wantDir(), yaw); };
 
   addEventListener('pointerdown', () => sound.start(), { passive: true }); addEventListener('keydown', () => sound.start());
   addEventListener('keydown', e => {
@@ -293,10 +295,12 @@ const drawRole = () => $('heroRole').textContent = CH().role() + ' · ' + CH().e
     grade.uniforms.uFlash.value = calm ? 0 : fx.screen; grade.uniforms.uFlashCol.value.copy(fx.screenCol); comp.render(dt);
   }
   // names over the best loot, the red edge when hurt
-  const labels = Array.from({ length: 8 }, () => tag('loot', '')); let hintT = 0;
+  const labels = Array.from({ length: 20 }, () => { const el = tag('loot', ''); el.onclick = () => { want = el.o || null; }; return el; }); let hintT = 0;
   function words(dt) {
     hurtT = Math.max(0, hurtT - dt * 1.8); if (hurtSum > 0 && (hurtAt += dt) > .3) { farm?.nums.add(pos.x, 2.4, pos.z, hurtSum, 2); hurtSum = hurtAt = 0; } const low = mode === 'field' && !dead ? clamp((35 - slots.hp) / 35) * (.45 + .2 * Math.sin(TIME.value * 6)) : 0, e = mode === 'field' ? Math.max(hurtT * .8, low, dead ? .85 : 0) : 0; if (Math.abs(e - (words.e || 0)) > .01) { words.e = e; $('hurt').style.opacity = e.toFixed(2); }
-    const L = mode === 'field' ? farm.war.drops.filter(o => o.d.kind === 'gear' && !o.fly && Math.abs(o.x - pos.x) < 15 && Math.abs(o.z - pos.z) < 15).sort((a, b) => b.d.rank - a.d.rank).slice(0, 8) : []; labels.forEach((el, i) => { const o = L[i]; if (!o) { if (el.style.display !== 'none') el.style.display = 'none'; return; } if (el.o !== o) { el.o = o; el.textContent = o.d.n; el.style.color = RANKS[o.d.rank].col; } project(el, o.x, 1.5, o.z); });
+    const L = mode === 'field' ? farm.war.drops.filter(o => o.d.kind === 'gear' && !o.fly && Math.abs(o.x - pos.x) < 16 && Math.abs(o.z - pos.z) < 16).sort((a, b) => b.d.rank - a.d.rank).slice(0, 20) : []; const P = [];
+    labels.forEach((el, i) => { const o = L[i]; if (!o) { if (el.style.display !== 'none') el.style.display = 'none'; return; } if (el.o !== o) { el.o = o; el.textContent = o.d.n; el.dataset.rank = o.d.rank; el.style.color = RANKS[o.d.rank].col; } pv.set(o.x, ground(o.x, o.z) + 1.2, o.z).project(cam); const on = pv.z < 1 && Math.abs(pv.x) < 1.15 && Math.abs(pv.y) < 1.15; el.style.display = on ? '' : 'none'; if (on) P.push({ el, o, x: (pv.x * .5 + .5) * W, y: (.5 - pv.y * .5) * H, w: 18 + o.d.n.length * 9 }); });
+    if (P.length) { const ys = stackLabels(P, 23); P.forEach((p, i) => { const d = Math.hypot(p.o.x - pos.x, p.o.z - pos.z); p.el.style.transform = `translate(${p.x}px,${ys[i]}px) translate(-50%,-100%)`; p.el.style.opacity = d < 9 ? 1 : Math.max(.4, 1 - (d - 9) / 10); p.el.classList.toggle('want', p.o === want); }); }
     if (mode === 'town' && (hintT -= dt) < 0) { hintT = 2.5; if (Math.hypot(pos.x - SPOT.way[0], pos.z - SPOT.way[1]) < 4.6) { if (!body.classList.contains('show-maps')) note(touch ? 'แตะ คุย เพื่อเลือกแผนที่ล่า' : 'กด F เลือกแผนที่ล่า'); } else if (Math.abs(pos.x) < 5 && pos.z < -27) note('เดินทะลุประตูเพื่อออกไปล่า'); }
   }
   function huntHud() {
