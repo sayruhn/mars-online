@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { EDGE, GATE, THRONE, lava, road, height, layCamps, solids, fireSolids, wallSolids, pillarSolids, WALLS, PILLARS } from '../js/land.js';
 import { MAPS, MAP_OF } from '../js/maps.js';
 
-test('two farming maps, each on its own land: the ice map is the harder one, both laid out the same way every time', () => {
-  assert.deepEqual(MAPS.map(m => m.id), ['rust', 'frost']); assert.equal(MAP_OF.rust, MAPS[0]); assert.equal(MAP_OF.frost, MAPS[1]);
+test('three farming maps, each on its own land: the ice map is harder, the starfall chasm hardest, all laid out the same way every time', () => {
+  assert.deepEqual(MAPS.map(m => m.id), ['rust', 'frost', 'star']); assert.equal(MAP_OF.rust, MAPS[0]); assert.equal(MAP_OF.frost, MAPS[1]); assert.equal(MAP_OF.star, MAPS[2]);
+  assert.ok(MAPS[2].base >= 50 && MAPS[2].harm > MAPS[1].harm, 'the starfall chasm is for level 50 and up and bites hardest'); assert.ok(Array.isArray(MAPS[2].theme.crystal), 'the chasm has its own crystal colours');
+  assert.ok(MAPS.every((m, i) => MAPS.findIndex(o => o.n === m.n) === i && MAPS.findIndex(o => o.boss === m.boss) === i), 'every map has its own name and boss'); assert.notDeepEqual(MAPS[2].land.layCamps(false), MAPS[1].land.layCamps(false));
   for (const m of MAPS) {
     assert.ok(m.n && m.d && m.lv && m.boss && m.theme && m.regions.length >= 3, m.id + ' has a name, a level hint, a boss, a theme and regions'); const L = m.land, a = L.layCamps(false);
     assert.deepEqual(a, L.layCamps(false)); assert.ok(a.length >= 20); assert.ok(a[0].boss && a[0].x === L.THRONE.x && a[0].z === L.THRONE.z);
