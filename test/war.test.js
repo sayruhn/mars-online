@@ -1,0 +1,95 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { KINDS, Grid, War, needXp, power, rollLoot, wear } from '../js/war.js';
+import { Slots } from '../js/logic.js';
+import { CLASSES, ITEMS } from '../js/data.js';
+import { rng } from '../js/rng.js';
+
+const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`), far = { x: 500, z: 500, alive: true };
+const camp = (o = {}) => ({ x: 0, z: 0, r: 8, mix: { scuttler: 20, hound: 6 }, ...o });
+const make = (camps = [camp()], o = {}) => new War({ camps, rnd: rng(7), ...o });
+const run = (w, hero, sec, dt = 1 / 30, each) => { const ev = []; for (let t = 0; t < sec; t += dt) { ev.push(...w.tick(dt, hero)); each?.(t); } return ev; };
+const alive = w => w.mobs.filter(m => m.hp > 0);
+const one = (kind = 'husk', x = 0, z = 3, o = {}) => { const w = make([], o), m = w.spawn(kind, x, z); m.st = 'idle'; return [w, m]; };
+
+test('the field starts full: every camp has its monsters, inside its circle, one leader each', () => {
+  const w = make([camp(), camp({ x: 40, mix: { husk: 12 } })]); assert.equal(alive(w).length, 38);
+  for (const m of w.mobs) assert.ok(Math.hypot(m.x - m.camp.x, m.z - m.camp.z) <= m.camp.r + .01);
+  for (const c of w.camps) assert.equal(w.mobs.filter(m => m.camp === c && m.chief).length, 1);
+});
+test('monsters never start inside a rock', () => { const s = [{ x: 0, z: 0, r: 4 }], w = make([camp()], { solids: s }); w.mobs.forEach(m => assert.ok(Math.hypot(m.x, m.z) >= 4)); });
+test('they stand still until the hero is close, then the whole pack wakes', () => {
+  const w = make(); run(w, { x: 60, z: 0, alive: true }, 1); assert.ok(w.mobs.every(m => !m.awake));
+  run(w, { x: 11, z: 0, alive: true }, 1); assert.ok(w.mobs.filter(m => m.awake).length > 20, 'pack mates wake each other');
+});
+test('a woken monster walks up, stops at arm length and bites', () => {
+  const [w, m] = one('husk', 0, 9), h = { x: 0, z: 0, alive: true }, ev = run(w, h, 6); const d = Math.hypot(m.x, m.z);
+  assert.ok(d < KINDS.husk.reach + .6 && d > .5, 'distance ' + d); assert.ok(ev.some(e => e.type === 'bite' && e.dmg > 0));
+});
+test('stepping away during the wind up avoids the bite', () => {
+  const [w, m] = one('husk', 0, 1.4), h = { x: 0, z: 0, alive: true }; let ev = []; while (m.st !== 'wind') ev.push(...w.tick(1 / 60, h)); h.x = 12; ev = run(w, h, KINDS.husk.wind + .1, 1 / 60); assert.equal(ev.filter(e => e.type === 'bite').length, 0);
+});
+test('a dead hero is left alone', () => { const [w] = one('husk', 0, 1.2); assert.equal(run(w, { x: 0, z: 0, alive: false }, 3).length, 0); });
+test('a crowd does not melt into one spot', () => {
+  const w = make([camp({ mix: { husk: 30 } })]); run(w, { x: 0, z: 0, alive: true }, 6); const L = alive(w); let worst = 9;
+  for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) worst = Math.min(worst, Math.hypot(L[i].x - L[j].x, L[i].z - L[j].z) / (L[i].r + L[j].r)); assert.ok(worst > .55, 'closest pair ' + worst);
+});
+test('an area hit reaches everything inside the circle and nothing outside', () => {
+  const w = make([]), a = w.spawn('husk', 1, 0), b = w.spawn('husk', 2.5, 0), c = w.spawn('husk', 9, 0), got = w.hit(0, 0, 3, 10);
+  assert.deepEqual(got.map(g => g.m).sort((p, q) => p.x - q.x), [a, b]); assert.equal(c.hp, c.max); assert.ok(a.hp < a.max && b.hp < b.max);
+});
+test('one cast counts once per monster when it carries a seen list', () => { const [w, m] = one(), seen = new Set(); w.hit(0, 3, 2, 5, { seen }); const hp = m.hp; assert.equal(w.hit(0, 3, 2, 5, { seen }).length, 0); assert.equal(m.hp, hp); });
+test('killing gives experience and a kill, only once, and the dead do not bite', () => {
+  const [w, m] = one('husk', 0, 1.2), g = w.hit(0, 1, 3, 1e6); assert.equal(g[0].dead, true); assert.equal(w.kills, 1); assert.equal(w.hit(0, 1, 3, 1e6).length, 0); assert.equal(w.kills, 1);
+  const ev = run(w, { x: 0, z: 0, alive: true }, 2); assert.equal(ev.filter(e => e.type === 'bite').length, 0); assert.equal(ev.filter(e => e.type === 'xp').reduce((s, e) => s + e.xp, 0), KINDS.husk.xp); assert.ok(m.hp <= 0);
+});
+test('a hit wakes the pack even from far away', () => { const [w, m] = one('husk', 0, 30); w.hit(0, 30, 2, 1); assert.ok(m.awake); });
+test('pull drags the small ones in; the boss hardly moves', () => {
+  const w = make([]), a = w.spawn('scuttler', 5, 0), b = w.spawn('boss', -5, 0); for (let i = 0; i < 30; i++) { w.pull(0, 0, 7, 1 / 30); w.tick(1 / 30, far); } assert.ok(Math.hypot(a.x, a.z) < 1.5, 'small ' + a.x); assert.ok(Math.abs(b.x) > 4);
+});
+test('a blow pushes monsters back, away from the hero', () => { const [w, m] = one('hound', 0, 2); w.hit(0, 2, 1, 1, { push: 6, from: { x: 0, z: 0 } }); w.tick(1 / 30, { x: 0, z: -90, alive: true }); assert.ok(m.z > 2.05, String(m.z)); });
+test('a cleared camp fills again quickly, never on top of the hero', () => {
+  const w = make([camp()], { refill: 5 }); w.hit(0, 0, 60, 1e9); assert.equal(alive(w).length, 0); const h = { x: 0, z: 0, alive: true }; let back = 0;
+  run(w, h, 9, 1 / 30, () => { for (const m of w.mobs) if (m.st === 'rise' && m.t < .05 && m.hp > 0) { back++; assert.ok(Math.hypot(m.x - h.x, m.z - h.z) > 4.4, 'too close'); } }); assert.ok(back >= 26, 'came back ' + back); assert.equal(alive(w).length, 26);
+});
+test('bodies are cleaned away so the list does not grow for ever', () => { const w = make([camp()], { refill: 2 }); for (let i = 0; i < 12; i++) { w.hit(0, 0, 60, 1e9); run(w, far, 4); } assert.ok(w.mobs.length < 80, String(w.mobs.length)); });
+test('monsters that lose the hero go home', () => { const w = make(), h = { x: 11, z: 0, alive: true }; run(w, h, 2); h.x = 400; run(w, h, 14); assert.ok(w.mobs.every(m => !m.awake)); assert.ok(w.mobs.every(m => Math.hypot(m.x, m.z) < 14)); });
+test('enough kills open a rift: a second pack rises round the hero and is not refilled', () => {
+  const w = make([camp({ mix: { scuttler: 40 } })], { rift: 30, refill: 1e9 }), h = { x: 0, z: 0, alive: true }; w.hit(0, 0, 60, 1e9); const ev = run(w, h, .5), r = ev.find(e => e.type === 'rift'); assert.ok(r); assert.ok(alive(w).length >= 30, String(alive(w).length));
+  w.riftNo = 1e9; w.hit(0, 0, 90, 1e9); run(w, h, 20); assert.equal(alive(w).length, 0);
+});
+test('leaders are tougher and worth more', () => { const w = make([]), a = w.spawn('husk', 0, 0), b = w.spawn('husk', 5, 0, { chief: true }); assert.ok(b.max > a.max * 2.5); assert.ok(b.xp > a.xp * 3); assert.ok(b.size > a.size); });
+test('levels: each needs more, one big gain can pass several', () => {
+  for (let l = 1; l < 60; l++) assert.ok(needXp(l + 1) > needXp(l)); const w = make([]); w.gain(needXp(1) + needXp(2) + 3); assert.equal(w.level, 3); near(w.xp, 3);
+});
+test('damage grows with level, refining and gear', () => { const a = power({ level: 1, tier: 0, gear: {} }); assert.ok(power({ level: 5, tier: 0, gear: {} }) > a); assert.ok(power({ level: 1, tier: 3, gear: {} }) > a); near(power({ level: 1, tier: 0, gear: { weapon: { pow: 10 } } }), a + 10); });
+test('monster strength follows the hero level, so the field stays worth farming', () => { const a = make([]).spawn('husk', 0, 0), w = make([]); w.level = 20; assert.ok(w.spawn('husk', 0, 0).max > a.max * 2); });
+test('drops: the boss always leaves good gear, small ones only sometimes', () => {
+  const R = rng(3); for (let i = 0; i < 40; i++) { const l = rollLoot('boss', { level: 5, rnd: R }); assert.ok(l.some(d => d.kind === 'gear' && d.rank >= 2)); }
+  let n = 0, any = 0; for (let i = 0; i < 4000; i++) { const l = rollLoot('scuttler', { level: 5, rnd: R }); any += l.length > 0; n += l.some(d => d.kind === 'gear'); } assert.ok(n > 20 && n < 200, 'gear ' + n); assert.ok(any > 600 && any < 2400, 'any ' + any);
+});
+test('better gear goes on by itself, worse gear turns into gold', () => {
+  const g = {}; let r = wear(g, { kind: 'gear', slot: 'weapon', pow: 12, n: 'a' }); assert.equal(r.worn, true); assert.equal(g.weapon.pow, 12);
+  r = wear(g, { kind: 'gear', slot: 'weapon', pow: 9, n: 'b' }); assert.equal(r.worn, false); assert.ok(r.gold > 0); assert.equal(g.weapon.n, 'a');
+});
+test('drops wait on the ground and fly to a hero who walks by', () => {
+  const w = make([]); w.drop({ kind: 'gold', n: 5 }, 0, 6); assert.equal(run(w, { x: 0, z: 0, alive: true }, 1).filter(e => e.type === 'take').length, 0); const ev = run(w, { x: 0, z: 5, alive: true }, 1.5).filter(e => e.type === 'take'); assert.equal(ev.length, 1); assert.equal(ev[0].d.n, 5); assert.equal(w.drops.length, 0);
+});
+test('the grid finds neighbours over cell borders', () => { const g = new Grid(4), a = { x: 3.9, z: 0 }, b = { x: 4.1, z: 0 }, c = { x: 30, z: 0 }; g.fill([a, b, c]); const got = []; g.near(4, 0, 1, m => got.push(m)); assert.ok(got.includes(a) && got.includes(b) && !got.includes(c)); });
+test('nothing breaks on odd input: zero time, zero radius, no camps', () => { const w = make([]); assert.deepEqual(w.tick(0, far), []); assert.deepEqual(w.hit(0, 0, 0, 10), []); w.pull(0, 0, 5, .1); const m = w.spawn('husk', 0, 0); run(w, { x: 0, z: 0, alive: true }, 1); assert.ok(Number.isFinite(m.x) && Number.isFinite(m.z)); });
+
+test('life: hurt, guarded, fallen, healed', () => {
+  const s = new Slots(CLASSES[0], ITEMS); assert.equal(s.hurt(30), false); near(s.hp, 70); s.guard = 5; s.hurt(20); near(s.hp, 60); s.guard = 0; assert.equal(s.hurt(500), true); assert.equal(s.hp, 0); s.tick(5); assert.equal(s.hp, 0, 'no healing while down'); s.rise(); assert.equal(s.hp, 100); s.hp = 95; s.heal(20); assert.equal(s.hp, 100);
+});
+test('most skills hit an area and every attack has a strength', () => {
+  for (const c of CLASSES) { const hit = c.skills.filter(s => s.fx !== 'aura'); hit.forEach(s => assert.ok(s.pow > 0, s.n)); const single = hit.filter(s => s.fx === 'bolt' && !s.pierce && !s.splash); assert.equal(single.length, 0, c.name + ' has a skill that hits one monster only'); }
+});
+test('balance: standing still in a full pack kills, but not in a blink', () => {
+  const w = make([camp({ mix: { scuttler: 24, hound: 8, husk: 10 } })]), s = new Slots(CLASSES[0], ITEMS), h = { x: 0, z: 0, alive: true }; let t = 0; while (s.hp > 0 && t < 120) { for (const e of w.tick(1 / 30, h)) if (e.type === 'bite') s.hurt(e.dmg); s.tick(1 / 30); t += 1 / 30; } assert.ok(t > 4 && t < 40, 'lived ' + t.toFixed(1) + ' s');
+});
+test('balance: a level 1 hero who keeps casting area skills clears a pack in well under half a minute', () => {
+  const w = make([camp({ mix: { scuttler: 24, hound: 8, husk: 10 } })], { refill: 1e9, rift: 1e9 }), h = { x: 0, z: 0, alive: true }, p = power({ level: 1, tier: 0, gear: {} }); let t = 0, n = 0; while (alive(w).length && t < 60) { w.tick(1 / 30, h); t += 1 / 30; if (t > n * .8) { n++; w.hit(h.x, h.z, 3.8, p); } } assert.ok(t > 3 && t < 28, t.toFixed(1) + ' s');
+});
+test('speed: 650 monsters all chasing stay under 3 ms per step', () => {
+  const w = make(Array.from({ length: 13 }, (_, i) => camp({ x: Math.sin(i) * 14, z: Math.cos(i) * 14, mix: { scuttler: 30, hound: 12, husk: 8 } }))), h = { x: 0, z: 0, alive: true }; run(w, h, 1); w.mobs.forEach(m => m.awake = true); const t = performance.now(), n = 200; for (let i = 0; i < n; i++) { h.x = Math.sin(i / 20) * 6; w.tick(1 / 60, h); } const ms = (performance.now() - t) / n; assert.equal(alive(w).length, 650); assert.ok(ms < 3, ms.toFixed(2) + ' ms');
+});
