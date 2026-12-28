@@ -230,3 +230,7 @@ test('online: a row can say the monster is the signature one', () => {
   const w = make([]); w.mirror([[1, 'hound', 0, 0, 0, 500, 500, 'run', 1, 0, 1.9, 0, 1], [2, 'hound', 3, 0, 0, 50, 50, 'run', 1, 0, 1, 0]]);
   const s = w.byId.get(1), p = w.byId.get(2); assert.equal(s.sig, true); assert.equal(p.sig, false); near(s.size, 1.9);
 });
+
+test('online: a credited kill counts for the hero, a shared slice of experience does not', () => {
+  const w = new War({ rnd: rng(3), shared: true }); w.credit(5, true); w.credit(5, true); w.credit(5); assert.equal(w.kills, 2);
+});
