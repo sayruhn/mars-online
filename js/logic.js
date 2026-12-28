@@ -52,7 +52,9 @@ export function pointAim(x, z, cx, cz, range, yaw0 = 0) {
   const k = Math.min(1, range / d); return { x: x + dx * k, z: z + dz * k, yaw: Math.atan2(dx, dz), d: d * k };
 }
 // How a skill uses the cursor: placed on the ground there, aimed toward it, or cast around the hero.
-export const aimKind = s => ['meteor', 'rain'].includes(s.fx) || s.far ? 'place' : s.ring || ['nova', 'aura', 'pull'].includes(s.fx) ? 'self' : 'dir';
+// how a skill is aimed: placed on the ground under the cursor (or on the densest crowd), round the hero, or along a direction
+export const PLACED = ['meteor', 'rain', 'comet', 'arrowstorm'], CENTRED = ['nova', 'aura', 'pull', 'eclipse', 'lavaquake'];
+export const aimKind = s => PLACED.includes(s.fx) || s.far ? 'place' : s.ring || CENTRED.includes(s.fx) ? 'self' : 'dir';
 
 // Which skill to fire now: a fresh press is remembered for a moment, a held key keeps firing.
 export class Presses {
