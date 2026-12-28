@@ -46,16 +46,19 @@ export class Grid {
 const NOBODY = { x: 1e4, z: 1e4, alive: false };
 export class War {
   // shared: several heroes farm this field (the online game): kills, loot and levels then belong to the heroes, not to the field
-  constructor({ camps = [], solids = [], edge = 400, rnd = Math.random, refill = 9, rift = 110, shared = false } = {}) {
-    Object.assign(this, { solids, edge, rnd, refill, riftNo: rift, shared }); this.lastBy = undefined; this.ghost = false; this.byId = new Map(); this.byDrop = new Map(); this.mobs = []; this.drops = []; this.out = []; this.kills = 0; this.riftAt = 0; this.level = 1; this.xp = 0; this.gold = 0; this.gear = {}; this.id = 0; this.time = 0; this.riftT = 0;
+  // base: the monsters are at least this level however low the hero is (a harder map). harm: how much harder they bite than on the first map
+  constructor({ camps = [], solids = [], edge = 400, rnd = Math.random, refill = 9, rift = 110, shared = false, base = 1, harm = 1 } = {}) {
+    Object.assign(this, { solids, edge, rnd, refill, riftNo: rift, shared, base, harm }); this.lastBy = undefined; this.ghost = false; this.byId = new Map(); this.byDrop = new Map(); this.mobs = []; this.drops = []; this.out = []; this.kills = 0; this.riftAt = 0; this.level = 1; this.xp = 0; this.gold = 0; this.gear = {}; this.id = 0; this.time = 0; this.riftT = 0;
     this.grid = new Grid(2.4); this.walls = new Grid(5); for (const s of solids) { const R = (s.r || Math.hypot(s.w, s.d) / 2) + 2; for (let x = s.x - R; x < s.x + R + 5; x += 5) for (let z = s.z - R; z < s.z + R + 5; z += 5) this.walls.put(s, x, z); }
     this.camps = camps.map(c => ({ ...c, n: Object.values(c.mix).reduce((a, b) => a + b, 0), left: 0, wait: 0 })); for (const c of this.camps) this.settle(c, null, 'idle');
   }
   // keep a body out of rocks and inside the field
   block(x, z, r) { const l = this.walls.m.get(this.walls.key(Math.floor(x / 5), Math.floor(z / 5))); return collide(x, z, r, l || [], this.edge); }
+  // the level the monsters are made for: the hero's, or the map's floor if that is higher
+  lv() { return Math.max(this.level, this.base); }
   spawn(kind, x, z, { chief = false, camp = null, st = 'rise', awake = false } = {}) {
-    const K = KINDS[kind], g = grow(this.level), size = (chief ? 1.38 : 1) * (.93 + this.rnd() * .14), hp = K.hp * g * (chief ? 5 : 1), a = this.rnd() * 6.283;
-    const m = { id: this.id++, kind, K, chief, camp, x, z, hx: x, hz: z, yaw: a, r: K.r * (chief ? 1.25 : 1), size, hp, max: hp, xp: Math.round(K.xp * (1 + .09 * (this.level - 1)) * (chief ? 5 : 1)), st, t: 0, awake, wake: -1, lost: 0, kx: 0, kz: 0, sp: 0, hurt: 0, side: this.rnd() * 2 - 1, wx: 0, wz: 0, seen: 0, phase: 0, guard: null, big: false };
+    const K = KINDS[kind], L = this.lv(), g = grow(L), size = (chief ? 1.38 : 1) * (.93 + this.rnd() * .14), hp = K.hp * g * (chief ? 5 : 1), a = this.rnd() * 6.283;
+    const m = { id: this.id++, kind, K, chief, camp, x, z, hx: x, hz: z, yaw: a, r: K.r * (chief ? 1.25 : 1), size, hp, max: hp, xp: Math.round(K.xp * (1 + .09 * (L - 1)) * (chief ? 5 : 1)), st, t: 0, awake, wake: -1, lost: 0, kx: 0, kz: 0, sp: 0, hurt: 0, side: this.rnd() * 2 - 1, wx: 0, wz: 0, seen: 0, phase: 0, guard: null, big: false };
     if (camp) camp.left++; this.mobs.push(m); return m;
   }
   // put the missing monsters of a camp back
@@ -84,7 +87,7 @@ export class War {
       const dead = m.hp <= 0; if (dead) this.fall(m, by); else if (d > m.max * .12 && m.K.mass < 3 && m.st !== 'rise') { m.st = 'hurt'; m.t = 0; } got.push({ m, dmg: d, crit, dead }); }
     return got;
   }
-  fall(m, by) { m.st = 'die'; m.t = 0; this.kills++; this.lastBy = by; if (m.camp) m.camp.left--; this.out.push({ type: 'die', m }, { type: 'xp', xp: m.xp, who: by }); this.gain(m.xp); if (this.ghost) return; for (const d of rollLoot(m.kind, { level: this.level, rnd: this.rnd, chief: m.chief })) { const a = this.rnd() * 6.283, q = .3 + this.rnd() * (m.kind === 'boss' ? 2.6 : .9), [x, z] = this.block(m.x + Math.sin(a) * q, m.z + Math.cos(a) * q, .3); this.drop(d, x, z); } }
+  fall(m, by) { m.st = 'die'; m.t = 0; this.kills++; this.lastBy = by; if (m.camp) m.camp.left--; this.out.push({ type: 'die', m }, { type: 'xp', xp: m.xp, who: by }); this.gain(m.xp); if (this.ghost) return; for (const d of rollLoot(m.kind, { level: this.lv(), rnd: this.rnd, chief: m.chief })) { const a = this.rnd() * 6.283, q = .3 + this.rnd() * (m.kind === 'boss' ? 2.6 : .9), [x, z] = this.block(m.x + Math.sin(a) * q, m.z + Math.cos(a) * q, .3); this.drop(d, x, z); } }
   pull(x, z, r, dt) { for (const m of this.mobs) { if (m.hp <= 0) continue; const dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz); if (d > r + m.r || d < .5) continue; const s = Math.min(d, dt * 11 / Math.max(1, m.K.mass)); m.x += dx / d * s; m.z += dz / d * s; this.wakeUp(m); } }
   openRift(hero) { const n = 34 + Math.min(26, this.level * 2), big = this.level > 2 ? 2 : 1; this.riftAt = this.kills; for (let i = 0; i < n; i++) { const a = i / n * 6.283 * 3 + this.rnd() * .4, d = 5.5 + (i % 3) * 1.7 + this.rnd(), [x, z] = this.block(hero.x + Math.sin(a) * d, hero.z + Math.cos(a) * d, .5), k = i < big ? 'brute' : ['scuttler', 'scuttler', 'hound', 'husk'][i % 4]; const m = this.spawn(k, x, z, { chief: i === big, awake: true }); m.rift = true; m.t = -i / n * 1.4; } this.out.push({ type: 'rift', x: hero.x, z: hero.z, r: 9, who: hero.id }); }
 
@@ -100,7 +103,7 @@ export class War {
       if (K.phases && m.phase < K.phases.length && m.hp < m.max * K.phases[m.phase]) this.call(m);
       let vx = 0, vz = 0, face = null; const reach = K.reach * (m.chief ? 1.2 : 1);
       if (m.st === 'hurt') { if (m.t > .22) { m.st = 'idle'; m.t = 0; } }
-      else if (m.st === 'wind') { if (!K.slam) face = [dx, dz]; if (m.t >= (m.big ? 1.3 : K.wind)) { const hitR = K.slam ? K.slam * (m.chief ? 1.25 : 1) * (m.big ? 1.6 : 1) : 0, ok = K.slam ? Math.hypot(hero.x - m.wx, hero.z - m.wz) < hitR + .3 : d < reach + .55; if (K.slam) this.out.push({ type: 'slam', x: m.wx, z: m.wz, r: hitR, m }); if (ok && up) this.out.push({ type: 'bite', dmg: K.dmg * (m.chief ? 1.6 : 1) * (m.big ? 1.5 : 1), m, who: hero.id }); m.big = false; m.st = 'rest'; m.t = 0; } }
+      else if (m.st === 'wind') { if (!K.slam) face = [dx, dz]; if (m.t >= (m.big ? 1.3 : K.wind)) { const hitR = K.slam ? K.slam * (m.chief ? 1.25 : 1) * (m.big ? 1.6 : 1) : 0, ok = K.slam ? Math.hypot(hero.x - m.wx, hero.z - m.wz) < hitR + .3 : d < reach + .55; if (K.slam) this.out.push({ type: 'slam', x: m.wx, z: m.wz, r: hitR, m }); if (ok && up) this.out.push({ type: 'bite', dmg: K.dmg * this.harm * (m.chief ? 1.6 : 1) * (m.big ? 1.5 : 1), m, who: hero.id }); m.big = false; m.st = 'rest'; m.t = 0; } }
       else if (m.st === 'rest') { face = [dx, dz]; if (m.t > K.rest) { m.st = 'idle'; m.t = 0; } }
       else if (m.awake && up) {
         face = [dx, dz]; if (d <= reach + .1) { m.st = 'wind'; m.t = 0; if (K.slam) { const q = Math.min(d, reach * .8); m.wx = m.x + dx / d * q; m.wz = m.z + dz / d * q; this.out.push({ type: 'warn', x: m.wx, z: m.wz, r: K.slam * (m.chief ? 1.25 : 1), T: K.wind }); } }
