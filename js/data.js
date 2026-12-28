@@ -9,6 +9,15 @@ export const LABEL = { Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Digit
 // fx: how it looks and lands. mp = mana, cd = seconds, act = body movement.
 // pow = damage, 1 is the hero's plain power. push = knock back. pierce: the shot goes through everything. splash: it bursts with this radius.
 // every effect kind the drawing (js/fx.js) knows; a skill's fx must be one of these
+// what the skills take their looks from: what a hit leaves on the ground (decal), what rises from it (ember colours), the smoke (dark) or mist (pale) it throws
+export const ELEMENT = {
+  fire: { decal: 'scorch', smoke: '#1a110c', ember: ['#ff7a20', '#ffd27a'], mist: null },
+  ice: { decal: 'frost', smoke: null, ember: ['#bff4ff', '#ffffff'], mist: '#2a4a66' },
+  arcane: { decal: 'scorch', smoke: '#150c24', ember: ['#8a6cff', '#ffffff'], mist: null },
+  storm: { decal: null, smoke: '#18200f', ember: ['#c8ffb0', '#ffffff'], mist: '#2c4a2a' },
+};
+// a skill's element: its own (el) or its class's
+export const elementOf = (cls, s) => s?.el || (cls === 'moonseer' ? 'ice' : cls === 'zephyr' ? 'storm' : 'fire');
 export const FX_KINDS = ['slam', 'slash', 'slash2', 'spikes', 'nova', 'dash', 'blink', 'aura', 'meteor', 'rain', 'pull', 'bolt', 'boomerang', 'beam', 'tornado', 'breath', 'lavaquake', 'eclipse', 'comet', 'lance', 'arrowstorm'];
 export const CLASSES = [
   {
@@ -37,15 +46,15 @@ export const CLASSES = [
     skills: [
       { n: 'เศษดาว', act: 'point', fx: 'bolt', num: 1, r: 14, mp: 3, cd: .45, pow: 1.15, splash: 2.1, icon: 'bolt', d: 'ยิงเศษดาวไปข้างหน้า' },
       { n: 'พัดน้ำแข็ง', act: 'point', fx: 'bolt', num: 5, r: 10, mp: 9, cd: 1.2, pow: 1, splash: 1.5, icon: 'fan', d: 'ยิงผลึกน้ำแข็ง 5 แฉก' },
-      { n: 'หลุมจันทร์', act: 'cast', fx: 'pull', r: 6, far: 6, mp: 14, cd: 4, pow: 2.2, icon: 'pull', d: 'แรงดึงดูดรวบศัตรูแล้วระเบิด' },
+      { n: 'หลุมจันทร์', act: 'cast', fx: 'pull', el: 'arcane', r: 6, far: 6, mp: 14, cd: 4, pow: 2.2, icon: 'pull', d: 'แรงดึงดูดรวบศัตรูแล้วระเบิด' },
       { n: 'จันทร์ถล่ม', act: 'cast', fx: 'meteor', r: 5.5, mp: 22, cd: 6, pow: 4.8, push: 8, icon: 'meteor', d: 'ดวงจันทร์ตกใส่กลางฝูง' },
       { n: 'ก้าวเงา', act: 'charge', fx: 'blink', r: 7, mp: 8, cd: 2, pow: 1.2, push: 4, icon: 'dash', d: 'หายตัวไปข้างหน้า' },
       { n: 'ม่านจันทรา', act: 'cast', fx: 'aura', r: 6, mp: 14, cd: 9, icon: 'aura', d: 'ม่านเวทคุ้มกัน 6 วินาที' },
       { n: 'ฝนดาวตก', act: 'cast', fx: 'rain', num: 12, r: 6, mp: 28, cd: 8, pow: 1.5, icon: 'rain', d: 'ดาวตกทั้งบริเวณ' },
-      { n: 'ลำแสงคราส', act: 'point', fx: 'beam', r: 13, mp: 16, cd: 4, pow: 3.2, push: 5, icon: 'beam', d: 'ลำแสงทะลุทั้งแถว' }],
+      { n: 'ลำแสงคราส', act: 'point', fx: 'beam', el: 'arcane', r: 13, mp: 16, cd: 4, pow: 3.2, push: 5, icon: 'beam', d: 'ลำแสงทะลุทั้งแถว' }],
     job2: { role: 'จอมเวทคราส', en: 'Eclipse Sage', about: 'นักเวทที่อ่านดาวจนครบสิบดวง บังคับคราสได้ตามใจ เรียกดาวหางน้ำแข็งลงมาได้ทั้งลูก',
       skills: [
-        { n: 'เงาคราส', act: 'cast', fx: 'eclipse', r: 8, mp: 16, cd: 4, pow: 3.2, push: 7, icon: 'eclipse', d: 'คลื่นจันทร์มืดระเบิดรอบตัว ผลักทุกอย่างออกไปไกล' },
+        { n: 'เงาคราส', act: 'cast', fx: 'eclipse', el: 'arcane', r: 8, mp: 16, cd: 4, pow: 3.2, push: 7, icon: 'eclipse', d: 'คลื่นจันทร์มืดระเบิดรอบตัว ผลักทุกอย่างออกไปไกล' },
         { n: 'ดาวหางน้ำแข็ง', act: 'cast', fx: 'comet', r: 7.5, mp: 32, cd: 10, pow: 6.2, push: 9, icon: 'comet', d: 'เรียกดาวหางน้ำแข็งลูกยักษ์ถล่มจุดที่เล็ง วงกว้างกว่าจันทร์ถล่ม' }] },
   },
   {
