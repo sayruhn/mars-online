@@ -184,3 +184,8 @@ test('loot names come from the map: a war made with its own name table drops gea
   const w = make([camp({ mix: { boss: 1 } })], { names: T }); w.spawn('boss', 0, 0); w.hit(0, 0, 30, 1e9); const g = w.drops.filter(o => o.d.kind === 'gear'); assert.ok(g.length >= 3); for (const o of g) assert.equal(o.d.n, T[o.d.slot][o.d.rank]);
   const v = make([], {}); v.spawn('boss', 0, 0); v.hit(0, 0, 30, 1e9); assert.ok(v.drops.some(o => o.d.kind === 'gear' && !Object.values(T).flat().includes(o.d.n)), 'without a table the old names stay');
 });
+
+test('the power tree can raise the experience a war hands out, shares included', () => {
+  const w = make(); w.xpMult = 1.5; w.gain(100); assert.equal(w.xp, 150); w.credit(10); assert.equal(w.xp, 165);
+  const u = make(); u.gain(100); assert.equal(u.xp, 100);
+});
