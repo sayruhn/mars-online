@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CLASSES, FX_KINDS } from '../js/data.js';
+import { CLASSES, FX_KINDS, ELEMENT, elementOf } from '../js/data.js';
 
 test('every skill has an effect the game draws and an icon; the second-job skills have effects and icons of their own', () => {
   assert.ok(Array.isArray(FX_KINDS) && FX_KINDS.length >= 12, 'the list of drawn effects exists');
@@ -12,4 +12,13 @@ test('every skill has an effect the game draws and an icon; the second-job skill
     assert.notEqual(a.fx, b.fx, `${c.id}: the two second-job skills look different`); assert.notEqual(a.icon, b.icon);
   }
   const second = CLASSES.flatMap(c => c.job2.skills.map(s => s.fx)); assert.equal(new Set(second).size, second.length, 'no second-job effect is shared between classes');
+});
+
+test('every skill draws from an element: the class default or its own, and each element says what a hit leaves behind', () => {
+  assert.deepEqual(Object.keys(ELEMENT).sort(), ['arcane', 'fire', 'ice', 'storm']);
+  for (const k in ELEMENT) { const E = ELEMENT[k]; assert.ok(Array.isArray(E.ember) && E.ember.length >= 2, k + ' has ember colours'); assert.ok(E.decal === null || ['scorch', 'frost'].includes(E.decal), k + ' decal'); assert.ok('smoke' in E && 'mist' in E, k + ' smoke and mist'); }
+  assert.equal(elementOf('ironvow'), 'fire'); assert.equal(elementOf('moonseer'), 'ice'); assert.equal(elementOf('zephyr'), 'storm'); assert.equal(elementOf('nobody'), 'fire');
+  assert.equal(elementOf('moonseer', { fx: 'eclipse', el: 'arcane' }), 'arcane');
+  for (const c of CLASSES) for (const s of [...c.skills, ...(c.job2?.skills || [])]) assert.ok(ELEMENT[elementOf(c.id, s)], `${c.id} ${s.n} has an element`);
+  const sage = CLASSES.find(c => c.id === 'moonseer'); assert.equal(sage.job2.skills.find(s => s.fx === 'eclipse').el, 'arcane'); assert.equal(sage.skills.find(s => s.fx === 'pull').el, 'arcane');
 });
