@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { moveDir, turn, actionFor, collide, aim, pointAim, aimKind, Slots, Presses, stackLabels, openTo } from '../js/logic.js';
+import { moveDir, turn, actionFor, collide, aim, pointAim, aimKind, Slots, Presses, stackLabels, openTo, brewOf, BREW_MAX } from '../js/logic.js';
 
 test('loot labels on the screen are pushed up so they never cover each other, like an action RPG item plate', () => {
   // items: { x, y, w } in pixels, y the bottom of the plate; h the plate height. Gives one y per item, in the same order
@@ -60,6 +60,14 @@ test('skills cost mana and must recover; potions refill', () => {
   const s = new Slots(CLASSES[0], ITEMS); assert.equal(s.skill(0), 'ok'); near(s.mp, 96); assert.equal(s.skill(0), 'wait'); s.tick(1); assert.equal(s.skill(0), 'ok');
   s.mp = 1; assert.equal(s.skill(3), 'mana'); near(s.mp, 1); assert.equal(s.item(1), 'ok'); near(s.mp, 61); assert.equal(s.item(1), 'wait');
   s.item(2); assert.equal(s.haste, 6); s.tick(7); assert.equal(s.haste, 0);
+});
+test('a brewed-up potion does more: life, mana and the haste seconds grow by level, up to BREW_MAX', () => {
+  const s = new Slots(CLASSES[0], ITEMS); assert.deepEqual(s.brew, { hp: 0, mp: 0, haste: 0 }, 'plain potions at the start');
+  s.hp = 1; s.item(0); near(s.hp, 1 + brewOf('hp', 0)); assert.equal(brewOf('hp', 0), 50);
+  s.brew = { hp: 2, mp: 5, haste: 3 }; s.i = [0, 0, 0, 0]; s.hp = 1; s.item(0); near(s.hp, 1 + brewOf('hp', 2)); assert.ok(brewOf('hp', 2) > 50);
+  s.mp = 0; s.item(1); near(s.mp, Math.min(100, brewOf('mp', 5))); assert.ok(brewOf('mp', 5) > brewOf('mp', 0));
+  s.item(2); assert.equal(s.haste, brewOf('haste', 3)); assert.ok(brewOf('haste', 3) > 6);
+  assert.equal(BREW_MAX, 5); for (const k of ['hp', 'mp', 'haste']) assert.ok(brewOf(k, BREW_MAX) > brewOf(k, BREW_MAX - 1), k + ' still grows at the top');
 });
 test('a press during another move is remembered briefly, a held key keeps firing', () => {
   const p = new Presses(.45), all = () => true; p.down(2); p.up(2); p.tick(.3); assert.equal(p.next(all), 2); p.tick(.2); assert.equal(p.next(all), null);
