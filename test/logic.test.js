@@ -16,7 +16,8 @@ test('right hand: HJKL then YUIO are skills 1 to 8, N M , . are items', () => {
   assert.equal(actionFor('KeyP'), null);
 });
 test('G goes hunting, B opens the bag', () => { assert.deepEqual(actionFor('KeyG'), { type: 'field' }); assert.deepEqual(actionFor('KeyB'), { type: 'bag' }); });
-test('no key does two jobs', () => { const all = [...Object.keys(KEYS.move), ...KEYS.skill, ...KEYS.item, 'Space', 'KeyF', 'KeyQ', 'KeyE', 'KeyC', 'KeyT', 'KeyG', 'KeyB']; assert.equal(new Set(all).size, all.length); });
+test('no key does two jobs', () => { const all = [...Object.keys(KEYS.move), ...KEYS.skill, ...KEYS.item, 'Space', 'KeyF', 'KeyQ', 'KeyE', 'KeyC', 'KeyT', 'KeyG', 'KeyB', 'ShiftLeft', 'ShiftRight']; assert.equal(new Set(all).size, all.length); });
+test('either Shift is the dash key', () => { assert.equal(actionFor('ShiftLeft').type, 'rush'); assert.equal(actionFor('ShiftRight').type, 'rush'); });
 test('every class fills all 8 slots', () => CLASSES.forEach(c => { assert.equal(c.skills.length, 8); c.skills.forEach(s => assert.ok(s.n && s.fx && s.act && s.mp > 0 && s.cd > 0)); }));
 test('walls stop the hero: circle, turned box, from inside a box, town edge', () => {
   let [x, z] = collide(1, 0, .5, [{ x: 0, z: 0, r: 2 }]); near(x, 2.5); near(z, 0);

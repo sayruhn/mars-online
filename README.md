@@ -7,7 +7,7 @@ Run: `npm start`, then open http://127.0.0.1:5190. Tests: `npm test`. No build s
 | Hand | Keys | Use |
 |---|---|---|
 | Left | W A S D | walk |
-| Left | Space, F, Q / E | roll, talk, turn the camera |
+| Left | Space, Shift, F, Q / E | roll, dash skill of the class, talk, turn the camera |
 | Right | H J K L | main skills (hold to repeat) |
 | Right | Y U I O | extra skills |
 | Right | N M , . | life, mana, speed, return to town |
