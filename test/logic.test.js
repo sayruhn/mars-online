@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { moveDir, turn, actionFor, collide, aim, pointAim, aimKind, Slots, Presses, stackLabels } from '../js/logic.js';
+import { moveDir, turn, actionFor, collide, aim, pointAim, aimKind, Slots, Presses, stackLabels, openTo } from '../js/logic.js';
 
 test('loot labels on the screen are pushed up so they never cover each other, like an action RPG item plate', () => {
   // items: { x, y, w } in pixels, y the bottom of the plate; h the plate height. Gives one y per item, in the same order
@@ -64,4 +64,15 @@ test('skills cost mana and must recover; potions refill', () => {
 test('a press during another move is remembered briefly, a held key keeps firing', () => {
   const p = new Presses(.45), all = () => true; p.down(2); p.up(2); p.tick(.3); assert.equal(p.next(all), 2); p.tick(.2); assert.equal(p.next(all), null);
   p.down(0); p.done(0); assert.equal(p.next(all), 0); p.down(1); p.done(1); assert.equal(p.next(all), 1); assert.equal(p.next(k => k === 0), 0); p.up(0); p.up(1); assert.equal(p.next(all), null);
+});
+
+test('a map can be locked to a job or a level: the tomb opens to second-job heroes only, and the reason is said in Thai', () => {
+  assert.deepEqual(openTo({ id: 'rust' }, { job: 0, level: 1 }), { ok: true }, 'a map without a need is open to everyone');
+  const tomb = { id: 'tomb', need: { job: 1 } };
+  assert.equal(openTo(tomb, { job: 0, level: 99 }).ok, false, 'a first-job hero is kept out whatever the level');
+  assert.match(openTo(tomb, { job: 0, level: 60 }).why, /อาชีพ 2/, 'the reason names the second job');
+  assert.deepEqual(openTo(tomb, { job: 1, level: 51 }), { ok: true }, 'a second-job hero walks in');
+  assert.equal(openTo(tomb).ok, false, 'no hero at all is kept out');
+  const deep = { id: 'deep', need: { level: 60 } };
+  assert.equal(openTo(deep, { job: 1, level: 59 }).ok, false); assert.match(openTo(deep, { job: 1, level: 59 }).why, /60/); assert.equal(openTo(deep, { job: 0, level: 60 }).ok, true, 'a level need counts only the level');
 });

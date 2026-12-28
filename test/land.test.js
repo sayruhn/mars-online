@@ -4,9 +4,10 @@ import { EDGE, GATE, THRONE, lava, road, height, layCamps, solids, fireSolids, w
 import { MAPS, MAP_OF } from '../js/maps.js';
 import { KINDS } from '../js/war.js';
 
-test('three farming maps, each on its own land: the ice map is harder, the starfall chasm hardest, all laid out the same way every time', () => {
-  assert.deepEqual(MAPS.map(m => m.id), ['rust', 'frost', 'star']); assert.equal(MAP_OF.rust, MAPS[0]); assert.equal(MAP_OF.frost, MAPS[1]); assert.equal(MAP_OF.star, MAPS[2]);
+test('four farming maps, each on its own land: the ice map is harder, the starfall chasm harder still, the sand king tomb hardest and only for second-job heroes, all laid out the same way every time', () => {
+  assert.deepEqual(MAPS.map(m => m.id), ['rust', 'frost', 'star', 'tomb']); assert.equal(MAP_OF.rust, MAPS[0]); assert.equal(MAP_OF.frost, MAPS[1]); assert.equal(MAP_OF.star, MAPS[2]); assert.equal(MAP_OF.tomb, MAPS[3]);
   assert.ok(MAPS[2].base >= 50 && MAPS[2].harm > MAPS[1].harm, 'the starfall chasm is for level 50 and up and bites hardest'); assert.ok(Array.isArray(MAPS[2].theme.crystal), 'the chasm has its own crystal colours');
+  assert.ok(MAPS[3].base >= 70 && MAPS[3].harm > MAPS[2].harm, 'the tomb starts at level 70 and bites harder than the chasm'); assert.deepEqual(MAPS[3].need, { job: 1 }, 'the tomb opens only to the second job'); assert.ok(MAPS.slice(0, 3).every(m => !m.need), 'the first three maps are open to everyone'); assert.ok(MAPS[3].lv.includes('อาชีพ 2'), 'the level hint says so'); assert.ok(MAPS[3].land.EDGE > MAPS[2].land.EDGE, 'the tomb is the widest field');
   assert.ok(MAPS.every((m, i) => MAPS.findIndex(o => o.n === m.n) === i && MAPS.findIndex(o => o.boss === m.boss) === i), 'every map has its own name and boss'); for (const m of MAPS) for (const slot of ['weapon', 'armor', 'wing', 'ring']) assert.ok(Array.isArray(m.loot?.[slot]) && m.loot[slot].length === 4 && m.loot[slot].every(n => typeof n === 'string' && n.length > 1), m.id + ' has four ' + slot + ' names'); assert.equal(new Set(MAPS.flatMap(m => Object.values(m.loot).flat())).size, MAPS.length * 16, 'no loot name is shared between maps'); assert.notDeepEqual(MAPS[2].land.layCamps(false), MAPS[1].land.layCamps(false));
   for (const m of MAPS) {
     assert.ok(m.n && m.d && m.lv && m.boss && m.theme && m.regions.length >= 3, m.id + ' has a name, a level hint, a boss, a theme and regions'); const L = m.land, a = L.layCamps(false);

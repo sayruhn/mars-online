@@ -85,3 +85,12 @@ test('players tell the server their kills and everyone sees them; a rare pickup 
   assert.ok(sa.ev.some(e => e.type === 'take' && e.d.kind === 'gear'), 'Ann took it'); assert.equal(sa.ev.filter(e => e.type === 'loot').length, 0, 'not told about her own');
   assert.equal(sc.ev.filter(e => e.type === 'loot').length, 0, 'Cy in town hears nothing');
 });
+
+test('the server keeps a first-job player out of a map that needs the second job, whatever the client asks', () => {
+  const r = new Room({ maps: { field: { camps: [camp()] }, tomb: { camps: [camp({ x: 30, z: 0 })], need: { job: 1 } } }, rnd: rng(7) });
+  r.join('a', { name: 'Ann', cls: 'ironvow', job: 0, level: 80 }); r.join('b', { name: 'Bob', cls: 'zephyr', job: 1, level: 51 });
+  r.move('a', { map: 'tomb', x: 0, z: 0, yaw: 0, run: 0, alive: true }); r.move('b', { map: 'tomb', x: 0, z: 0, yaw: 0, run: 0, alive: true }); r.tick(.05);
+  assert.equal(r.players.get('a').map, 'town', 'Ann stays in town'); assert.equal(r.players.get('b').map, 'tomb', 'Bob is in the tomb'); assert.deepEqual(r.counts(), { field: 0, tomb: 1 });
+  r.move('a', { map: 'field', x: 0, z: 0, yaw: 0, run: 0, alive: true }); r.tick(.05); assert.equal(r.players.get('a').map, 'field', 'an open map still takes her');
+  r.move('a', { job: 1, map: 'tomb', x: 0, z: 0, yaw: 0, run: 0, alive: true }); r.tick(.05); assert.equal(r.players.get('a').map, 'tomb', 'once she has changed job the tomb opens');
+});
