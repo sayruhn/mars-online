@@ -25,6 +25,7 @@ test('each skill is placed at the cursor, aimed toward it, or cast around the he
   assert.equal(aimKind(by(0, 'อุกกาบาตเพลิง')), 'place'); assert.equal(aimKind(by(1, 'ฝนดาวตก')), 'place'); assert.equal(aimKind(by(1, 'หลุมจันทร์')), 'place');
   assert.equal(aimKind(by(0, 'มังกรระเบิด')), 'self'); assert.equal(aimKind(by(0, 'เลือดมังกร')), 'self'); assert.equal(aimKind(by(0, 'เสียงคำราม')), 'self'); assert.equal(aimKind(by(2, 'ป่าหนาม')), 'self'); assert.equal(aimKind(by(2, 'ศรรอบทิศ')), 'self');
   assert.equal(aimKind(by(1, 'เศษดาว')), 'dir'); assert.equal(aimKind(by(1, 'ลำแสงคราส')), 'dir'); assert.equal(aimKind(by(0, 'พุ่งแทง')), 'dir'); assert.equal(aimKind(by(0, 'เขี้ยวแผ่นดิน')), 'dir'); assert.equal(aimKind(by(2, 'พายุใบไม้')), 'dir');
+  const j2 = (i, n) => CLASSES[i].job2.skills.find(s => s.n === n); assert.equal(aimKind(j2(1, 'ดาวหางน้ำแข็ง')), 'place', 'the ice comet is placed'); assert.equal(aimKind(j2(2, 'พายุศร')), 'place', 'the arrow storm is placed'); assert.equal(aimKind(j2(1, 'เงาคราส')), 'self'); assert.equal(aimKind(j2(0, 'พิโรธมังกร')), 'self'); assert.equal(aimKind(j2(0, 'ลมหายใจมังกร')), 'dir'); assert.equal(aimKind(j2(2, 'ศรทะลวงฟ้า')), 'dir');
   CLASSES.forEach(c => c.skills.forEach(s => assert.ok(['place', 'self', 'dir'].includes(aimKind(s)))));
 });
 test('G goes hunting, B opens the bag', () => { assert.deepEqual(actionFor('KeyG'), { type: 'field' }); assert.deepEqual(actionFor('KeyB'), { type: 'bag' }); });
