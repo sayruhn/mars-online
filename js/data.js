@@ -8,6 +8,8 @@ export const LABEL = { Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Digit
 
 // fx: how it looks and lands. mp = mana, cd = seconds, act = body movement.
 // pow = damage, 1 is the hero's plain power. push = knock back. pierce: the shot goes through everything. splash: it bursts with this radius.
+// every effect kind the drawing (js/fx.js) knows; a skill's fx must be one of these
+export const FX_KINDS = ['slam', 'slash', 'slash2', 'spikes', 'nova', 'dash', 'blink', 'aura', 'meteor', 'rain', 'pull', 'bolt', 'boomerang', 'beam', 'tornado', 'breath', 'lavaquake', 'eclipse', 'comet', 'lance', 'arrowstorm'];
 export const CLASSES = [
   {
     id: 'ironvow', name: 'ไอรอนวาว', en: 'Ironvow', role: 'นักดาบ', stat: 'พลังกาย', col: '#ff3a1c', col2: '#ffb24a', icon: 'swords', speed: 5.6,
@@ -25,8 +27,8 @@ export const CLASSES = [
     // ----- job 2: opens at level 50 at the star shrine -----
     job2: { role: 'อัศวินมังกร', en: 'Dragon Knight', about: 'นักดาบที่ดื่มเลือดมังกรจนครบ ลมหายใจเป็นเพลิง ทุบพื้นทีเดียวทั้งลานลุกเป็นลาวา',
       skills: [
-        { n: 'ลมหายใจมังกร', act: 'cast', fx: 'beam', r: 10, mp: 16, cd: 4, pow: 3.2, push: 6, icon: 'beam', d: 'พ่นเพลิงมังกรเป็นลำยาว ทะลุศัตรูทั้งแถวและผลักออกไป' },
-        { n: 'พิโรธมังกร', act: 'smash', fx: 'nova', r: 9, mp: 32, cd: 10, pow: 6.2, push: 11, icon: 'nova', d: 'ทุบดาบคู่ลงพื้น ลาวาปะทุเป็นวงกว้างรอบตัว กระเด็นทั้งฝูง' }] },
+        { n: 'ลมหายใจมังกร', act: 'cast', fx: 'breath', r: 10, mp: 16, cd: 4, pow: 3.2, push: 6, icon: 'breath', d: 'พ่นเพลิงมังกรเป็นลำยาว ทะลุศัตรูทั้งแถวและผลักออกไป' },
+        { n: 'พิโรธมังกร', act: 'smash', fx: 'lavaquake', r: 9, mp: 32, cd: 10, pow: 6.2, push: 11, icon: 'lavaquake', d: 'ทุบดาบคู่ลงพื้น ลาวาปะทุเป็นวงกว้างรอบตัว กระเด็นทั้งฝูง' }] },
   },
   {
     id: 'moonseer', name: 'มูนเซียร์', en: 'Moonseer', role: 'นักเวท', stat: 'ปัญญา', col: '#3f9bff', col2: '#b8f0ff', icon: 'moon', speed: 5.4,
@@ -43,8 +45,8 @@ export const CLASSES = [
       { n: 'ลำแสงคราส', act: 'point', fx: 'beam', r: 13, mp: 16, cd: 4, pow: 3.2, push: 5, icon: 'beam', d: 'ลำแสงทะลุทั้งแถว' }],
     job2: { role: 'จอมเวทคราส', en: 'Eclipse Sage', about: 'นักเวทที่อ่านดาวจนครบสิบดวง บังคับคราสได้ตามใจ เรียกดาวหางน้ำแข็งลงมาได้ทั้งลูก',
       skills: [
-        { n: 'เงาคราส', act: 'cast', fx: 'nova', r: 8, mp: 16, cd: 4, pow: 3.2, push: 7, icon: 'nova', d: 'คลื่นจันทร์มืดระเบิดรอบตัว ผลักทุกอย่างออกไปไกล' },
-        { n: 'ดาวหางน้ำแข็ง', act: 'cast', fx: 'meteor', r: 7.5, mp: 32, cd: 10, pow: 6.2, push: 9, icon: 'meteor', d: 'เรียกดาวหางน้ำแข็งลูกยักษ์ถล่มจุดที่เล็ง วงกว้างกว่าจันทร์ถล่ม' }] },
+        { n: 'เงาคราส', act: 'cast', fx: 'eclipse', r: 8, mp: 16, cd: 4, pow: 3.2, push: 7, icon: 'eclipse', d: 'คลื่นจันทร์มืดระเบิดรอบตัว ผลักทุกอย่างออกไปไกล' },
+        { n: 'ดาวหางน้ำแข็ง', act: 'cast', fx: 'comet', r: 7.5, mp: 32, cd: 10, pow: 6.2, push: 9, icon: 'comet', d: 'เรียกดาวหางน้ำแข็งลูกยักษ์ถล่มจุดที่เล็ง วงกว้างกว่าจันทร์ถล่ม' }] },
   },
   {
     id: 'zephyr', name: 'เซเฟียร์', en: 'Zephyr', role: 'นักธนู', stat: 'ความไว', col: '#35d873', col2: '#f2ffb0', icon: 'bow', speed: 6.4,
@@ -61,8 +63,8 @@ export const CLASSES = [
       { n: 'ป่าหนาม', act: 'cast', fx: 'spikes', ring: true, r: 4.5, mp: 10, cd: 4, pow: 2, push: 5, icon: 'spikes', d: 'หนามผุดล้อมตัว' }],
     job2: { role: 'พรานพายุ', en: 'Storm Ranger', about: 'นักธนูที่ลมยอมรับเป็นนาย ศรหนึ่งดอกกลายเป็นลำแสง ศรหนึ่งชุดกลายเป็นพายุ',
       skills: [
-        { n: 'ศรทะลวงฟ้า', act: 'shoot', fx: 'beam', r: 14, mp: 16, cd: 4, pow: 3.2, push: 4, pierce: true, icon: 'beam', d: 'ศรแสงลำใหญ่ยิงไกลสุด เจาะทะลุศัตรูทั้งแถว' },
-        { n: 'พายุศร', act: 'rise', fx: 'rain', num: 30, r: 7.5, mp: 32, cd: 10, pow: 1.3, icon: 'rain', d: 'ฝนศรลม 30 ดอกถล่มทั่วลานกว้าง ไกลเท่าที่เล็ง' }] },
+        { n: 'ศรทะลวงฟ้า', act: 'shoot', fx: 'lance', r: 14, mp: 16, cd: 4, pow: 3.2, push: 4, pierce: true, icon: 'lance', d: 'ศรแสงลำใหญ่ยิงไกลสุด เจาะทะลุศัตรูทั้งแถว' },
+        { n: 'พายุศร', act: 'rise', fx: 'arrowstorm', num: 30, r: 7.5, mp: 32, cd: 10, pow: 1.3, icon: 'arrowstorm', d: 'ฝนศรลม 30 ดอกถล่มทั่วลานกว้าง ไกลเท่าที่เล็ง' }] },
   }];
 export const ITEMS = [
   { n: 'น้ำบ่ออาร์เซีย', d: 'ฟื้นชีวิต', kind: 'hp', cd: 4 }, { n: 'ยาดวงจันทร์', d: 'ฟื้นมานา', kind: 'mp', cd: 4 },

@@ -74,6 +74,13 @@ export class Sound {
       case 'spikes': this.smp('stones', .5, p); this.thump(.4, 85, 30, .3, p); break;
       case 'slam': this.whoosh(.22, .3, 300, 1200, p); this.smp('blade', .2, { ...p, rate: .6, send: .1 }); break;
       case 'aura': this.smp('shimmer', .42, p); this.tone('sine', 420, 840, .5, .04, { ...p, attack: .1 }); break;
+      // the second jobs
+      case 'breath': this.smp('fire', .7, { ...p, rate: .85, cut: .9 }); this.hiss('lowpass', 1800, 400, .7, .3, { ...p, attack: .05, send: .2 }); this.smp('roar', .35, { ...p, rate: 1.3, cut: .5 }); this.duck(.3, .7); break;
+      case 'lavaquake': this.smp('rumble', .9, p); this.thump(1, 62, 22, .9, p); this.smp('fire', .6, { ...p, at: .1 }); this.smp('stones', .5, { ...p, at: .05 }); this.duck(.6, 1.2); break;
+      case 'eclipse': this.tone('sine', 220, 40, .35, .18, { ...p, attack: .02 }); this.smp('swell', .5, { ...p, rate: .7, cut: .5 }); this.smp('shimmer', .35, { ...p, at: .3, rate: .8 }); this.thump(.8, 90, 24, .6, { ...p, at: .3 }); this.hiss('bandpass', 400, 3000, .35, .18, { ...p, at: .3, q: 2 }); this.duck(.5, .9); break;
+      case 'comet': this.hiss('bandpass', 3000, 600, .7, .22, { ...p, q: 2, attack: .05 }); this.smp('charge', .4, { ...p, rate: .9, cut: .7 }); this.smp('shimmer', .3, { ...p, rate: 1.4, cut: .6 }); break;
+      case 'lance': this.smp('charge', .45, { ...p, rate: 1.4, cut: .35 }); this.whoosh(.5, .3, 600, 4000, { ...p, at: .05 }); this.tone('sawtooth', 320, 900, .4, .06, { ...p, attack: .03 }); this.smp('shimmer', .3, { ...p, rate: 1.5, cut: .5, at: .05 }); break;
+      case 'arrowstorm': this.whoosh(1.4, .35, 240, 1800, p); this.smp('shimmer', .3, { ...p, rate: .7, cut: 1.3 }); this.smp('blade', .25, { ...p, rate: .8, at: .1 }); break;
       // monsters
       case 'stomp': this.smp('stones', .7, p); this.thump(.65, 78, 30, .42, p); this.hiss('lowpass', 1400, 200, .25, .2, p); if (far < .5) this.duck(.3, .5); break;
       case 'quake': this.smp('rumble', .9, p); this.thump(1, 58, 22, .9, p); this.smp('fire', .4, { ...p, rate: .75, at: .08 }); this.duck(.6, 1.2); break;
@@ -100,9 +107,9 @@ export class Sound {
   }
   // one cast landing on a crowd: {n, crit, big, kinds, fx, x, z}. A few contacts play, one bigger layer carries the rest.
   hits(h) {
-    if (!this.live() || !h.n) return; const w = this.where(h), p = { pan: w.pan, far: w.far }, main = Object.entries(h.kinds || {}).sort((a, b) => b[1] - a[1])[0]?.[0], skin = SKIN[main] || 'hurt', magic = ['meteor', 'rain', 'nova', 'bolt', 'beam'].includes(h.fx);
-    if (h.crit || this.allow('hit', 4, .1)) { this.smp(skin, h.crit ? .5 : .36, { ...p, rate: h.big ? .8 : 1 }); if (!magic || h.fx === 'meteor') this.thump(h.big ? .45 : .25, 110, 45, .13, p); }
-    if (h.fx === 'meteor') { this.smp('fire', .45, { ...p, cut: .4 }); this.thump(.6, 85, 28, .45, p); } else if (h.fx === 'rain') { if (this.allow('rain', 2, .12)) this.smp('fire', .22, { ...p, cut: .25, rate: 1.2 }); } else if (h.fx === 'bolt') this.hiss('highpass', 3000, 6000, .05, .08, p);
+    if (!this.live() || !h.n) return; const w = this.where(h), p = { pan: w.pan, far: w.far }, main = Object.entries(h.kinds || {}).sort((a, b) => b[1] - a[1])[0]?.[0], skin = SKIN[main] || 'hurt', magic = ['meteor', 'rain', 'nova', 'bolt', 'beam', 'breath', 'lavaquake', 'eclipse', 'comet', 'lance', 'arrowstorm'].includes(h.fx);
+    if (h.crit || this.allow('hit', 4, .1)) { this.smp(skin, h.crit ? .5 : .36, { ...p, rate: h.big ? .8 : 1 }); if (!magic || ['meteor', 'comet', 'lavaquake'].includes(h.fx)) this.thump(h.big ? .45 : .25, 110, 45, .13, p); }
+    if (h.fx === 'meteor') { this.smp('fire', .45, { ...p, cut: .4 }); this.thump(.6, 85, 28, .45, p); } else if (h.fx === 'comet') { this.smp('gem', .4, { ...p, rate: .7 }); this.smp('stones', .35, { ...p, cut: .4, rate: 1.3 }); this.thump(.6, 85, 28, .45, p); } else if (h.fx === 'rain' || h.fx === 'arrowstorm') { if (this.allow('rain', 2, .12)) this.smp(h.fx === 'rain' ? 'fire' : 'blade', .22, { ...p, cut: .25, rate: 1.2 }); } else if (h.fx === 'breath') { if (this.allow('breath', 2, .12)) this.smp('fire', .25, { ...p, cut: .3, rate: 1.1 }); } else if (h.fx === 'bolt') this.hiss('highpass', 3000, 6000, .05, .08, p);
     if (h.n >= 5 && this.allow('crowd', 1, .18)) { this.smp('stones', .28 + Math.min(.25, h.n * .012), { ...p, cut: .45 }); this.thump(.4, 90, 32, .3, p); }
     if (h.crit) { this.smp('gem', .3, { ...p, rate: .8, at: .02 }); this.hiss('highpass', 2500, 6000, .06, .14, p); this.thump(.35, 140, 50, .14, p); }
   }
