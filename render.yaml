@@ -1,0 +1,13 @@
+# Render blueprint: one free web service that serves the game and runs the shared world (New > Blueprint > this repo > Apply).
+# The free plan sleeps after 15 minutes without a visitor and wakes in about a minute; a WebSocket message counts as a visit.
+services:
+  - type: web
+    name: mars-online
+    runtime: node
+    plan: free
+    buildCommand: ""
+    startCommand: node server/index.js
+    healthCheckPath: /online
+    envVars:
+      - key: HOST
+        value: 0.0.0.0

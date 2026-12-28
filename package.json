@@ -1,1 +1,1 @@
-{ "name": "mars-online", "version": "0.1.0", "private": true, "type": "module", "scripts": { "start": "python3 -m http.server 5190 --bind 127.0.0.1", "test": "node --test test/*.test.js" } }
+{ "name": "mars-online", "version": "0.2.0", "private": true, "type": "module", "engines": { "node": ">=20" }, "scripts": { "start": "python3 -m http.server 5190 --bind 127.0.0.1", "serve": "node server/index.js", "test": "node --test test/*.test.js" } }
