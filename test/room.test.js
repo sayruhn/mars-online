@@ -61,3 +61,14 @@ test('nearby players share the experience of a kill: the striker gets all of it,
   assert.equal(xb.length, 3); assert.ok(xb.every((e, i) => e.share === true && e.by === 'Ann' && e.xp === Math.round(xa[i].xp * SHARE)), 'the friend near by gets a share, marked with who struck');
   assert.equal(xp('c').length, 0, 'too far away'); assert.equal(xp('d').length, 0, 'in town'); assert.ok(SHARE_R >= 15 && SHARE > 0 && SHARE < 1);
 });
+
+test('the server tells the field when a signature monster rises or falls, by id, and marks it in the rows', () => {
+  const sig = { n: 'เจ้าฝูง', kind: 'hound', hp: 10, dmg: 2, speed: 1.2, size: 1.9, every: 1, xp: 12 };
+  const r = new Room({ maps: { field: { camps: [{ x: 0, z: 0, r: 8, mix: { scuttler: 6 } }], sig } }, rnd: rng(3) });
+  r.join('a', { name: 'Ann', cls: 'ironvow' }); r.move('a', { map: 'field', x: 0, z: 20, yaw: 0, run: 0, alive: true }); r.tick(.05); r.snapshot('a');
+  const W = r.wars.field, m = W.mobs.find(m => m.hp > 0); r.hit('a', { x: m.x, z: m.z, r: .2, dmg: 1e6 }); r.tick(.05);
+  const s = r.snapshot('a'), big = W.mobs.find(m => m.sig); assert.ok(big, 'one rose on the server');
+  assert.ok(s.ev.some(e => e.type === 'sig' && e.id === big.id), 'its rise goes out by id');
+  assert.ok(s.m.some(row => row[0] === big.id && row[12] === 1), 'the row marks it'); assert.ok(s.m.some(row => row[0] !== big.id && row[12] === 0));
+  r.hit('a', { x: big.x, z: big.z, r: .5, dmg: 1e7 }); r.tick(.05); assert.ok(r.snapshot('a').ev.some(e => e.type === 'sigdie' && e.id === big.id), 'its fall goes out by id');
+});

@@ -189,3 +189,44 @@ test('the power tree can raise the experience a war hands out, shares included',
   const w = make(); w.xpMult = 1.5; w.gain(100); assert.equal(w.xp, 150); w.credit(10); assert.equal(w.xp, 165);
   const u = make(); u.gain(100); assert.equal(u.xp, 100);
 });
+
+const SIG = { n: 'เจ้าฝูงหมาเถ้า', kind: 'hound', hp: 10, dmg: 2, speed: 1.2, size: 1.9, every: 5, xp: 12 };
+// kill one ordinary monster with one blow
+const slay = w => { const m = w.mobs.find(m => m.hp > 0 && !m.sig); w.hit(m.x, m.z, .2, 1e9); return m; };
+test('a signature monster: after enough kills one rises near the hero, far bigger and stronger, only one at a time, with its own events', () => {
+  const w = make([camp()], { sig: SIG }), hero = { x: 0, z: 30, alive: true }; w.tick(.05, hero);
+  assert.equal(w.mobs.filter(m => m.sig).length, 0);
+  for (let i = 0; i < 4; i++) slay(w); let ev = w.tick(.05, hero);
+  assert.equal(w.mobs.filter(m => m.sig).length, 0, 'four kills are not enough');
+  slay(w); ev = w.tick(.05, hero);
+  const sig = w.mobs.filter(m => m.sig); assert.equal(sig.length, 1, 'the fifth kill calls it'); const s = sig[0];
+  assert.ok(ev.some(e => e.type === 'sig' && e.m === s), 'its rise is announced');
+  assert.equal(s.kind, 'hound'); assert.ok(s.awake);
+  const d = Math.hypot(s.x - hero.x, s.z - hero.z); assert.ok(d >= 9 && d <= 24, 'rises near the hero, not on top: ' + d);
+  const plain = w.mobs.find(m => m.kind === 'hound' && !m.sig && !m.chief);
+  near(s.max, plain.max * SIG.hp, 1e-6); near(s.size, SIG.size, 1e-6); assert.equal(s.xp, Math.round(plain.xp * SIG.xp)); assert.ok(s.r > plain.r);
+  for (let i = 0; i < 6; i++) slay(w); w.tick(.05, hero);
+  assert.equal(w.mobs.filter(m => m.sig && m.hp > 0).length, 1, 'never two at once');
+  w.hit(s.x, s.z, .5, 1e9); ev = w.tick(.05, hero);
+  assert.ok(ev.some(e => e.type === 'sigdie' && e.m === s), 'its fall is announced');
+  assert.ok(w.drops.some(d => d.kind === 'gear' && d.rank >= 2), 'rare gear always drops');
+  assert.ok(w.drops.filter(d => d.kind === 'gold').length >= 3, 'and a pile of gold');
+  for (let i = 0; i < 5; i++) slay(w); w.tick(.05, hero);
+  assert.equal(w.mobs.filter(m => m.sig && m.hp > 0).length, 1, 'after its fall the count starts again');
+  assert.equal(make([camp()]).sig, null, 'a map without one never calls any');
+});
+
+test('the signature monster bites harder and runs faster than its kind', () => {
+  const w = make([], { sig: SIG }), hero = { x: 0, z: 0, alive: true };
+  const s = w.spawn('hound', 0, .9, { sig: true, awake: true, st: 'idle' }), p = w.spawn('hound', 0, -.9, { awake: true, st: 'idle' });
+  const bites = run(w, hero, 1.2).filter(e => e.type === 'bite');
+  const bs = bites.find(e => e.m === s), bp = bites.find(e => e.m === p); assert.ok(bs && bp, 'both bit');
+  near(bs.dmg, bp.dmg * SIG.dmg, 1e-6);
+  const v = make([], { sig: SIG }), r = v.spawn('hound', 0, 20, { sig: true, awake: true, st: 'idle' }), q = v.spawn('hound', 8, 20, { awake: true, st: 'idle' });
+  run(v, { x: 0, z: 0, alive: true }, .5); near((20 - r.z) / (20 - q.z), SIG.speed, .15);
+});
+
+test('online: a row can say the monster is the signature one', () => {
+  const w = make([]); w.mirror([[1, 'hound', 0, 0, 0, 500, 500, 'run', 1, 0, 1.9, 0, 1], [2, 'hound', 3, 0, 0, 50, 50, 'run', 1, 0, 1, 0]]);
+  const s = w.byId.get(1), p = w.byId.get(2); assert.equal(s.sig, true); assert.equal(p.sig, false); near(s.size, 1.9);
+});

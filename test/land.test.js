@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EDGE, GATE, THRONE, lava, road, height, layCamps, solids, fireSolids, wallSolids, pillarSolids, scatter, WALLS, PILLARS } from '../js/land.js';
 import { MAPS, MAP_OF } from '../js/maps.js';
+import { KINDS } from '../js/war.js';
 
 test('three farming maps, each on its own land: the ice map is harder, the starfall chasm hardest, all laid out the same way every time', () => {
   assert.deepEqual(MAPS.map(m => m.id), ['rust', 'frost', 'star']); assert.equal(MAP_OF.rust, MAPS[0]); assert.equal(MAP_OF.frost, MAPS[1]); assert.equal(MAP_OF.star, MAPS[2]);
@@ -40,4 +41,15 @@ test('the scatter of graves, dead trees, big rocks and crystal spires is part of
     for (const p of s.spires) assert.ok(L.road(p.x, p.z) <= .05 && L.lava(p.x, p.z) <= .05 && Math.hypot(p.x - L.GATE.x, p.z - L.GATE.z) >= 12 && p.h > 3 && p.s > 0, 'a spire off the road, out of fire and away from the gate');
     const all = L.solids(); assert.equal(all.length, base.length + s.graves.length + s.trees.length + s.rocks.length + s.spires.length, m.id + ': the solids include the scatter'); assert.ok(all.some(o => o.r > 1.5), 'big rocks block widely');
   }
+});
+
+test('every map has its own signature monster: a Thai name, a known kind, its own colour and a story, rarer than a camp', () => {
+  const names = new Set();
+  for (const m of MAPS) {
+    const s = m.sig; assert.ok(s, m.id + ' has no signature monster');
+    assert.match(s.n, /[\u0E00-\u0E7F]/); assert.ok(KINDS[s.kind], s.kind + ' is not a monster kind'); assert.match(s.col, /^#[0-9a-f]{6}$/i); assert.ok(s.d.length > 10);
+    assert.ok(s.every >= 40 && s.hp >= 4 && s.dmg >= 1.4 && s.size >= 1.4 && s.xp >= 8, m.id + ' signature is too tame');
+    names.add(s.n);
+  }
+  assert.equal(names.size, MAPS.length, 'each map names its own');
 });
