@@ -96,3 +96,10 @@ body.touchy #tally{left:8px;top:172px;width:112px;font-size:13px}body.touchy #fe
 /* second-job slots before the change: shown dim with the level that opens them */
 .slot.lock{opacity:.42;filter:saturate(.3)}.slot.lock svg{opacity:.6}.slot.lock em{font-size:12px;color:#ffe3ab;bottom:3px;right:5px}
 #skList li.lock{opacity:.55}#skList li.lock button{font-size:15px;background:linear-gradient(180deg,#5a5147,#2a2420);color:#d8d2c4;border-color:#3a322c}
+
+/* playing together: the online pill, chat, the name box, other players' names */
+#online{position:absolute;left:50%;top:14px;transform:translateX(-50%);font-size:13px;padding:4px 12px;border-radius:999px;background:#0009;border:1px solid #fff2;color:#9fd3ff;display:none;text-shadow:0 1px 3px #000;white-space:nowrap}#online.show{display:block}
+#chat{position:fixed;left:50%;bottom:156px;transform:translateX(-50%);width:min(520px,82vw);display:none;font:inherit;font-size:15px;padding:9px 13px;border-radius:8px;border:1px solid #fff4;background:#000b;color:#f2ead9;outline:none;z-index:6}#chat.show{display:block}#chat:focus{border-color:#9fd3ff}
+#nameBox{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--dim);margin-top:6px}#nameBox input{font:inherit;font-size:14px;padding:4px 8px;border-radius:6px;border:1px solid #fff3;background:#0006;color:#f2ead9;width:150px;outline:none}#nameBox input:focus{border-color:#9fd3ff}
+.m-town #feed{display:block}#tags .person.other b{color:#9fd3ff}
+body.touchy #chat{bottom:200px;font-size:14px}body.touchy #online{top:6px;font-size:11px;padding:3px 9px}

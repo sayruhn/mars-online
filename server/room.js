@@ -3,7 +3,7 @@ import { War } from '../js/war.js';
 import { CLASSES } from '../js/data.js';
 
 // a player hears about monsters and drops within this distance (metres)
-export const NEAR = 50, MAPS = ['town', 'field'], MAX_DMG = 2e5;
+export const NEAR = 50, MAPS = ['town', 'field', 'away'], MAX_DMG = 2e5;
 const num = (v, lo, hi, d) => Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
 const clean = (s, n) => String(s ?? '').replace(/[<>&"'\\]/g, '').trim().slice(0, n);
 const r2 = v => Math.round(v * 100) / 100;

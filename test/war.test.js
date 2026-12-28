@@ -163,7 +163,7 @@ test('online: monsters follow the server rows, new ones appear, gone ones vanish
   w.mirror([row(7, 'scuttler', 3, 2, { hp: 10, st: 'run', awake: 1 })], [[90, 4, 4, { kind: 'gold', n: 3 }, 0]]); assert.equal(w.mobs.length, 1, 'the hound is gone'); assert.equal(m.hp, 10); assert.equal(m.st, 'run'); assert.equal(m.x, 1, 'the body has not moved yet'); assert.equal(m.tx, 3, 'but knows where to go');
   w.follow(.1); assert.ok(m.x > 1 && m.x < 3, 'it slides toward the server position'); assert.ok(m.sp > 0, 'and moves like a runner'); w.follow(1); w.follow(1); assert.ok(Math.abs(m.x - 3) < .01);
   assert.equal(w.drops.length, 1); assert.equal(w.drops[0].d.n, 3); w.mirror([row(7, 'scuttler', 3, 2)], []); assert.equal(w.drops.length, 0, 'the drop was taken');
-  w.hit(3, 2, 2, 1e6, { by: 'me' }); assert.equal(m.st, 'die', 'a local hit still fells the monster for feedback'); assert.equal(w.drops.length, 0, 'but rolls no loot of its own: the server does that'); assert.equal(w.level, 1);
+  w.mirror([row(7, 'scuttler', 3, 2), row(9, 'boss', 6, 2, { hp: 50, max: 50 })], []); w.hit(4, 2, 4, 1e6, { by: 'me' }); assert.equal(m.st, 'die', 'a local hit still fells the monster for feedback'); assert.equal(w.mobs.find(m => m.id === 9).st, 'die'); assert.equal(w.drops.length, 0, 'but rolls no loot of its own, not even for the boss: the server does that'); assert.equal(w.level, 1);
 });
 test('online: what the server credits lands on this hero even though the field is shared', () => {
   const w = new War({ rnd: rng(3), shared: true }); w.credit(needXp(1)); assert.equal(w.level, 2); assert.equal(w.flush().filter(e => e.type === 'level').length, 1);

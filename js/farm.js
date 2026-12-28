@@ -1,7 +1,7 @@
 // The hunt: joins the rules of war.js with the monsters, the field, loot, numbers and bars. It owns its own scene.
 import * as THREE from 'three';
 import { TIME, clamp, lerp, smooth, extrude, rock, loft } from './kit.js';
-import { War, RANKS } from './war.js';
+import { War, RANKS, KINDS } from './war.js';
 import { loadMob, Horde } from './mobs.js';
 import { makeField, height, lava, road, EDGE, GATE, THRONE } from './field.js';
 export { EDGE, GATE, THRONE };
@@ -63,12 +63,29 @@ export async function makeFarm({ env, sky, touch, fx, calm, say, hud }) {
 
   // everything a skill touches comes through here
   F.hit = (p, r, { seen, dmg, push, from, col }) => {
-    const got = war.hit(p.x, p.z, r, dmg, { seen, push, from }); let shown = 0; for (const g of got) { const m = g.m, y = ground(m.x, m.z), h = m.kind === 'boss' ? 4 : m.kind === 'brute' ? 2.6 : m.kind === 'husk' ? 1.7 : 1.1; if (g.crit || shown < 14) { shown++; nums.add(m.x, y + h * m.size, m.z, g.dmg, g.crit ? 1 : 0); } if (shown < 16) fx.burst(V(m.x, y + h * .5, m.z), col, g.dead ? 7 : 4, 4, { up: 3.5, size: .24, life: .45 }); } return got;
+    const got = war.hit(p.x, p.z, r, dmg, { seen, push, from }); if (F.net?.on) F.net.hit({ x: p.x, z: p.z, r, dmg: Math.round(dmg), push: push || 0, from: from ? { x: from.x, z: from.z } : undefined }); let shown = 0; for (const g of got) { const m = g.m, y = ground(m.x, m.z), h = m.kind === 'boss' ? 4 : m.kind === 'brute' ? 2.6 : m.kind === 'husk' ? 1.7 : 1.1; if (g.crit || shown < 14) { shown++; nums.add(m.x, y + h * m.size, m.z, g.dmg, g.crit ? 1 : 0); } if (shown < 16) fx.burst(V(m.x, y + h * .5, m.z), col, g.dead ? 7 : 4, 4, { up: 3.5, size: .24, life: .45 }); } return got;
   };
   F.fade = () => { F.streak = 0; F.streakT = 0; };
+  // online: the server runs the monsters. Here they slide after its snapshots, and what it says happened becomes the usual events.
+  F.net = null;
+  F.sync = (dt, me) => {
+    const N = F.net; war.shared = true; war.follow(dt); const s = N.latest(); if (s && s.map === 'field' && s.m) war.mirror(s.m, s.d); const out = [];
+    for (const e of N.take()) {
+      const m = e.id !== undefined ? war.byId.get(e.id) : null;
+      if (e.type === 'die') { if (m && m.st !== 'die') { m.st = 'die'; m.t = 0; m.hp = 0; out.push({ type: 'die', m }); } }
+      else if (e.type === 'bite') out.push({ type: 'bite', dmg: e.dmg, m: m || { x: me.pos.x, z: me.pos.z, kind: 'scuttler', K: KINDS.scuttler } });
+      else if (e.type === 'slam') out.push({ type: 'slam', x: e.x, z: e.z, r: e.r, m: m || { kind: 'brute', K: KINDS.brute } });
+      else if (e.type === 'phase') { if (m) out.push({ type: 'phase', n: e.n, m }); }
+      else if (e.type === 'xp') war.credit(e.xp);
+      else if (e.type === 'take') out.push(war.receive(e.d));
+      else if (e.type === 'rift') { war.riftAt = war.kills; out.push(e); }
+      else out.push(e);
+    }
+    return out.concat(war.flush());
+  };
   // one step of the hunt. me: { pos, alive }. on: what the player must feel.
   F.tick = (dt, t, me, on, view) => {
-    const ev = war.tick(dt, { x: me.pos.x, z: me.pos.z, alive: me.alive }); if (F.streakT > 0 && (F.streakT -= dt) <= 0) F.streak = 0; let falls = 0;
+    let ev; if (F.net?.on) ev = F.sync(dt, me); else { if (war.shared) { war.shared = false; war.ghost = false; } ev = war.tick(dt, { x: me.pos.x, z: me.pos.z, alive: me.alive }); } if (F.streakT > 0 && (F.streakT -= dt) <= 0) F.streak = 0; let falls = 0;
     for (const e of ev) {
       if (e.type === 'die') { const m = e.m, [a, b] = KIND[m.kind], big = m.K.mass > 3 || m.chief, y = ground(m.x, m.z); if (falls < 10 || big) on.sfx?.(m.kind === 'boss' ? 'bossdie' : big ? 'bigdie' : 'die', m); if (m.kind === 'boss') { fx.pillar(m, '#ff6a2a', 2.2, 14, 2.2); fx.burst(V(m.x, y + 1, m.z), '#ffd060', 90, 9, { up: 12, g: -4, life: 1.6, size: .3 }); on.boss?.(); } F.streak++; F.streakT = 3; F.best = Math.max(F.best, F.streak); if (falls++ < 22) { fx.burst(V(m.x, y + .5, m.z), a, big ? 40 : 9, big ? 8 : 4.6, { up: big ? 8 : 5, size: big ? .42 : .3, life: .8 }); fx.burst(V(m.x, y + .4, m.z), b, big ? 14 : 3, 3, { up: 4, size: .2 }); } if (big) { fx.flat('ring', m, m.kind === 'boss' ? 9 : 3.4, a, .6, y + .16); fx.shake = Math.max(fx.shake, m.kind === 'boss' ? 1 : .35); } on.kill?.(m); }
       else if (e.type === 'warn') { fx.flat('warn', e, e.r, '#ff2a12', e.T, ground(e.x, e.z) + .12); if (e.r >= 6) on.sfx?.('warn', e); }
