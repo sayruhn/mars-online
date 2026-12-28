@@ -16,20 +16,20 @@
 <div id="load"><h1>Mars Online</h1><p id="loadText">กำลังปั้นเมือง</p><div class="track"><i id="loadBar"></i></div></div>
 
 <section id="heroes" class="ui">
-  <header><p>Mars Online</p><h1>เลือกอาชีพ</h1><svg viewBox="0 0 260 14" aria-hidden="true"><path d="M0 7h96l10-5 8 5 8-5 8 5 8-5 10 5h112" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M130 1l6 6-6 6-6-6z" fill="currentColor"/></svg></header>
+  <header><h1>Mars Online</h1><p>เลือกอาชีพ</p></header>
   <nav id="pick" aria-label="เลือกตัวละคร"></nav>
   <article id="card"></article>
   <div id="tiers" role="group" aria-label="ระดับตีบวก"></div>
-  <label id="nameBox">ชื่อในโลกออนไลน์ <input id="name" maxlength="16" placeholder="ตั้งชื่อ" autocomplete="off"></label>
+  <label id="nameBox"><span>ชื่อในโลกออนไลน์</span><input id="name" maxlength="16" placeholder="ชื่อในเกม" autocomplete="off"></label>
   <div id="start"><button id="hunt" class="main">ออกล่า <kbd>G</kbd></button><button id="go">เข้าเมือง <kbd>Enter</kbd></button></div>
-  <p class="hint keys"><kbd>A</kbd><kbd>D</kbd> เปลี่ยนตัว <kbd>W</kbd><kbd>S</kbd> ตีบวก <kbd>Q</kbd><kbd>E</kbd> หมุน <kbd>1</kbd>-<kbd>0</kbd> ลองสกิล</p>
+  <p class="hint keys"><span><kbd>A D</kbd> เปลี่ยนตัว</span><span><kbd>W S</kbd> ตีบวก</span><span><kbd>Q E</kbd> หมุน</span><span><kbd>1-0</kbd> ลองสกิล</span></p>
 </section>
 
 <section id="hud" class="ui">
   <div id="hero"><i id="heroEmblem" aria-hidden="true"></i><div class="who"><b id="heroName"></b><span id="heroRole"></span></div><b id="heroLv" title="ระดับ">1</b><div class="bar hp"><i id="hpBar"></i><span id="hpT">ชีวิต 100 / 100</span></div><div class="bar mp"><i id="mpBar"></i><span id="mpT">มานา 100 / 100</span></div><div class="bar xp"><i id="xpBar"></i><span id="xpT">EXP 0%</span></div><p id="pts" role="status"></p></div>
   <div id="where"><b id="placeName">ป้อมอาร์เซีย</b><span id="placeInfo"></span></div>
   <div id="online" role="status"></div><div id="party" role="status"></div>
-  <input id="chat" maxlength="120" placeholder="พิมพ์แล้วกด Enter ส่ง, Esc ปิด" autocomplete="off">
+  <input id="chat" maxlength="120" placeholder="พิมพ์แล้วกด Enter" autocomplete="off">
   <div id="menu"><button id="bHero">ตัวละคร <kbd>C</kbd></button><button id="bTour">ชมเมือง <kbd>T</kbd></button><button id="bSkills">สกิล <kbd>K</kbd></button><button id="bTree">พลัง <kbd>P</kbd></button><button id="bBag">ของ <kbd>B</kbd></button><button id="bField">ออกล่า <kbd>G</kbd></button><button id="bSound" title="เปิดหรือปิดเสียง">เสียง เปิด</button></div>
   <canvas id="map" width="300" height="300" aria-label="แผนที่เมือง"></canvas>
   <div id="tally"><p><span>พลัง</span><b id="might">100</b></p><p><span>ฆ่าแล้ว</span><b id="kills">0</b></p><p><span>ทอง</span><b id="gold">0</b></p></div>
@@ -38,13 +38,13 @@
   <div id="boss"><b>ราชาสนิม</b><div><i id="bossBar"></i></div></div><div id="sig" role="status"><b></b><div><i id="sigBar"></i></div></div>
   <p id="streak"><b id="streakN">0</b><span>ฆ่าต่อเนื่อง</span></p>
   <aside id="bag"></aside>
-  <aside id="skills" role="dialog" aria-label="สกิล"><h2>สกิล <small id="skPts"></small></h2><p class="how">เลเวลอัพทุกครั้งได้แต้มสกิล 1 แต้ม กด + เพื่อเพิ่มระดับสกิลที่ชอบ แต่ละระดับแรงขึ้น 12% สูงสุดระดับ 10</p><ul id="skList"></ul><button id="skClose">ปิด <kbd>K</kbd></button></aside>
-  <aside id="tree" role="dialog" aria-label="ต้นไม้พลัง"><h2>ต้นไม้พลัง <small id="trPts"></small></h2><p class="how">ได้แต้มพลัง 1 แต้มทุก 3 เลเวล กดจุดที่ต่อจากจุดที่มีแล้วเพื่อรับ กดจุดปลายสุดอีกครั้งเพื่อคืน จุดใหญ่ปลายสายคือจุดเด่น ให้มากแต่มีข้อแลก</p><svg id="trSvg" viewBox="-370 -332 740 664" role="img" aria-label="ต้นไม้พลัง"></svg><p id="trSum"></p><div id="trInfo"></div><div class="trRow"><button id="trReset">คืนแต้มทั้งหมด</button><button id="trClose">ปิด <kbd>P</kbd></button></div></aside>
+  <aside id="skills" role="dialog" aria-label="สกิล"><h2>สกิล <small id="skPts"></small></h2><p class="how">เลเวลอัพได้ 1 แต้ม ใส่สกิลไหนก็ได้ ระดับละ +12% สูงสุดระดับ 10</p><ul id="skList"></ul><button id="skClose">ปิด <kbd>K</kbd></button></aside>
+  <aside id="tree" role="dialog" aria-label="ต้นไม้พลัง"><h2>ต้นไม้พลัง <small id="trPts"></small></h2><p class="how">ทุก 3 เลเวลได้ 1 แต้ม กดจุดถัดจากจุดที่มีเพื่อรับ กดจุดปลายอีกครั้งเพื่อคืน จุดใหญ่ปลายสายให้มากแต่มีข้อแลก</p><svg id="trSvg" viewBox="-370 -332 740 664" role="img" aria-label="ต้นไม้พลัง"></svg><p id="trSum"></p><div id="trInfo"></div><div class="trRow"><button id="trReset">คืนแต้มทั้งหมด</button><button id="trClose">ปิด <kbd>P</kbd></button></div></aside>
   <aside id="who" role="dialog" aria-label="ใครอยู่ในโลกนี้"><h2>ใครอยู่ในโลกนี้ <small id="whoHead"></small></h2><h3>แผนที่นี้</h3><ul id="whoHere"></ul><h3>ที่อื่น</h3><ul id="whoAway"></ul><button id="whoClose">ปิด <kbd>Tab</kbd></button></aside>
-  <aside id="maps" role="dialog" aria-label="เลือกแผนที่"><h2>เสาวาร์ป <small>เลือกแผนที่ล่า</small></h2><p class="how">กดเลขหรือกดที่แผนที่เพื่อวาร์ปไป เดินเข้าแสงฟ้าที่ประตูของแผนที่เพื่อกลับเมือง</p><ul id="mapList"></ul><button id="mapClose">ปิด <kbd>Esc</kbd></button></aside>
+  <aside id="maps" role="dialog" aria-label="เลือกแผนที่"><h2>เสาวาร์ป <small>เลือกแผนที่ล่า</small></h2><p class="how">กดเลขหรือกดแผนที่เพื่อวาร์ป กลับเมืองได้ที่แสงฟ้าหน้าประตูของแต่ละแผนที่</p><ul id="mapList"></ul><button id="mapClose">ปิด <kbd>Esc</kbd></button></aside>
   <div id="deck"></div>
   <div id="tip" role="tooltip"></div>
-  <p id="moveHint" class="hint keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> เดิน <kbd>Space</kbd> กลิ้ง <kbd>Shift</kbd> พุ่ง <kbd>F</kbd> คุย <kbd>Q</kbd><kbd>E</kbd> หมุนกล้อง <kbd>1</kbd>-<kbd>0</kbd> สกิล เล็งตามเมาส์ <kbd>K</kbd> อัพสกิล</p>
+  <p id="moveHint" class="hint keys"><span><kbd>W A S D</kbd> เดิน</span><span><kbd>Space</kbd> กลิ้ง</span><span><kbd>Shift</kbd> พุ่ง</span><span><kbd>F</kbd> คุย</span><span><kbd>Q E</kbd> กล้อง</span><span><kbd>1-0</kbd> สกิล เล็งตามเมาส์</span><span><kbd>K</kbd> อัพสกิล</span></p>
   <div id="stick" aria-hidden="true"><i></i></div>
   <button id="bRoll" class="touch">กลิ้ง</button><button id="bTalk" class="touch">คุย</button>
 </section>
