@@ -11,7 +11,7 @@ test('the trader lays out one rank-1 piece per slot, made for the level, priced 
   for (const x of o) { assert.equal(x.rank, RANK); assert.equal(x.n, WARES[x.slot]); assert.ok(/[\u0E00-\u0E7F]/.test(x.n), 'a Thai name'); assert.equal(x.pow, gearPow(10)); assert.equal(x.price, priceOf(x.pow)); assert.equal(x.worn, 0); assert.equal(x.up, x.pow); }
   assert.ok(gearPow(50) > gearPow(10) && gearPow(10) > gearPow(1), 'the piece grows with the level'); assert.ok(priceOf(gearPow(10)) >= 9 * (2 + gearPow(10) * .8), 'about ten times the sell-back');
   // the piece sits inside what a monster of that level drops at that rank
-  const r = rng(3), pows = []; for (let i = 0; i < 400; i++) for (const d of rollLoot('boss', { level: 10, rnd: r })) if (d.kind === 'gear' && d.rank === RANK) pows.push(d.pow);
+  const r = rng(3), pows = []; for (let i = 0; i < 400; i++) for (const d of rollLoot('brute', { level: 10, rnd: r, chief: true })) if (d.kind === 'gear' && d.rank === RANK) pows.push(d.pow);
   assert.ok(pows.length > 50); assert.ok(Math.min(...pows) <= gearPow(10) && gearPow(10) <= Math.max(...pows), `${gearPow(10)} within ${Math.min(...pows)}..${Math.max(...pows)}`);
   const worn = offers(10, { weapon: { pow: 100 }, ring: { pow: 5 } }); assert.ok(worn[0].up < 0 && worn[0].worn === 100, 'a better worn piece shows as no gain'); assert.equal(worn[3].up, gearPow(10) - 5);
 });

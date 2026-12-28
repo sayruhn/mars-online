@@ -24,11 +24,13 @@ export const cleanSave = o => {
 export const needXp = l => Math.round(150 * l ** 1.6 + 60);
 export const power = ({ level, tier, gear }) => (100 + 14 * (level - 1) + Object.values(gear).reduce((s, g) => s + g.pow, 0)) * (1 + tier * .12);
 const grow = l => 1 + .2 * (l - 1);
+// the middle of what a piece of gear of this rank is worth at this level; a drop lands within 15% either side of it
+export const gearBase = (level, rank) => (5 + 2.4 * level) * RANKS[rank].k;
 
 // what a signature monster is when the map gives no numbers of its own (an online row can still mark one)
 const SIG0 = { hp: 8, dmg: 2, speed: 1.2, size: 1.8, xp: 10 };
 export function rollLoot(kind, { level, rnd, chief = false, sig = false, names = NAMES }) {
-  const K = KINDS[kind], out = [], boss = kind === 'boss', gear = low => { const q = rnd(), rank = Math.max(low, q < .03 ? 3 : q < .14 ? 2 : q < .45 ? 1 : 0), slot = Object.keys(SLOTS)[Math.floor(rnd() * 4)]; out.push({ kind: 'gear', slot, rank, n: names[slot][rank], pow: Math.max(1, Math.round((5 + 2.4 * level) * RANKS[rank].k * (.85 + rnd() * .3))) }); };
+  const K = KINDS[kind], out = [], boss = kind === 'boss', gear = low => { const q = rnd(), rank = Math.max(low, q < .03 ? 3 : q < .14 ? 2 : q < .45 ? 1 : 0), slot = Object.keys(SLOTS)[Math.floor(rnd() * 4)]; out.push({ kind: 'gear', slot, rank, n: names[slot][rank], pow: Math.max(1, Math.round(gearBase(level, rank) * (.85 + rnd() * .3))) }); };
   if (rnd() < K.gold || chief || sig) for (let i = boss ? 7 : sig ? 3 : chief ? 2 : 1; i--;) out.push({ kind: 'gold', n: Math.round((3 + level * 1.5) * (1 + rnd()) * (K.xp / 8 + .6)) });
   if (rnd() < K.globe) out.push({ kind: rnd() < .55 ? 'life' : 'mana' });
   if (boss) { gear(3); gear(2); gear(2); } else if (sig) { gear(2); if (rnd() < .5) gear(1); } else if (rnd() < (chief ? .5 : K.gear)) gear(chief ? 1 : 0);

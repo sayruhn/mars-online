@@ -81,6 +81,8 @@ export const CLASSES = [
 export const ITEMS = [
   { n: 'น้ำบ่ออาร์เซีย', d: 'ฟื้นชีวิต', kind: 'hp', cd: 4 }, { n: 'ยาดวงจันทร์', d: 'ฟื้นมานา', kind: 'mp', cd: 4 },
   { n: 'เหล้าพายุ', d: 'วิ่งเร็ว 6 วินาที', kind: 'haste', cd: 10 }, { n: 'หินกลับเมือง', d: 'กลับลานกลางเมือง', kind: 'home', cd: 3 }];
+// what the caravan trader in town sells: one piece per slot, made for the hero's level (rules in shop.js)
+export const WARES = { weapon: 'ดาบหุบเขาไกล', armor: 'เกราะหนังคาราวาน', wing: 'ปีกผ้าใบพายุ', ring: 'แหวนทองแดงฟากโน้น' };
 // Refining steps. heat: fire on the metal, glow: light inside crystals and wings, aura: fire, ring and sparks round the body.
 export const TIERS = [{ n: '+0', heat: 0, glow: .35, aura: .18 }, { n: '+7', heat: .04, glow: .45, aura: .45 }, { n: '+11', heat: .09, glow: .55, aura: .72 }, { n: '+15', heat: .15, glow: .66, aura: 1 }];
 
