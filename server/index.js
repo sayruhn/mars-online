@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Room } from './room.js';
 import { attach } from './ws.js';
-import { EDGE, layCamps, solids } from '../js/land.js';
+import { MAPS } from '../js/maps.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MIME = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', glb: 'model/gltf-binary', ogg: 'audio/ogg', mp3: 'audio/mpeg', wav: 'audio/wav', ico: 'image/x-icon', md: 'text/plain; charset=utf-8', txt: 'text/plain; charset=utf-8' };
@@ -31,8 +31,9 @@ function serve(req, res) {
 }
 
 export function start({ port = Number(process.env.PORT) || 5200, host = '127.0.0.1', tick = 50, snap = 100, quiet = false, touch = false } = {}) {
-  const room = new Room({ camps: layCamps(touch), solids: solids(), edge: EDGE }), socks = new Map(), all = new Set(); let n = 0, last = Date.now();
-  const server = http.createServer((req, res) => { if ((req.url || '').split('?')[0] === '/online') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify({ ok: true, n: room.players.size })); } serve(req, res); });
+  // every farming map runs here at once, each with its own packs
+  const room = new Room({ maps: Object.fromEntries(MAPS.map(m => [m.id, { camps: m.land.layCamps(touch), solids: m.land.solids(), edge: m.land.EDGE, base: m.base, harm: m.harm }])) }), socks = new Map(), all = new Set(); let n = 0, last = Date.now();
+  const server = http.createServer((req, res) => { if ((req.url || '').split('?')[0] === '/online') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify({ ok: true, n: room.players.size, maps: room.counts() })); } serve(req, res); });
   attach(server, '/ws', sock => {
     let id = null, count = 0, since = Date.now(); all.add(sock); const hello = setTimeout(() => { if (!id) sock.close(1008); }, 10000); hello.unref();
     sock.on('message', text => {
@@ -44,7 +45,7 @@ export function start({ port = Number(process.env.PORT) || 5200, host = '127.0.0
     sock.on('close', () => { clearTimeout(hello); all.delete(sock); if (id) { room.leave(id); socks.delete(id); } });
   });
   const T = setInterval(() => { const now = Date.now(), dt = Math.min(.25, (now - last) / 1000); last = now; room.tick(dt); }, tick);
-  const S = setInterval(() => { const all = room.players.size; for (const [id, sock] of socks) { const s = room.snapshot(id); if (!s) continue; s.t = 'snap'; s.n = all; sock.send(JSON.stringify(s)); } }, snap);
+  const S = setInterval(() => { const all = room.players.size, c = room.counts(); for (const [id, sock] of socks) { const s = room.snapshot(id); if (!s) continue; s.t = 'snap'; s.n = all; s.c = c; sock.send(JSON.stringify(s)); } }, snap);
   // a ping every 20 s, and whoever has said nothing about where they are for 40 s is gone (a tab left in the browser's back cache, a lost phone)
   const P = setInterval(() => { const now = Date.now(); for (const sock of socks.values()) { if (now - (sock.heard || now) > 40000) sock.close(1001); else sock.ping(); } }, 20000); P.unref();
   return new Promise((res, rej) => {

@@ -8,16 +8,16 @@ const next = (w, want, n = 40, ms = 4000) => new Promise((res, rej) => { let k =
 const until = async (w, want, ok, n = 30) => { let m; for (let i = 0; i < n; i++) { m = await next(w, want); if (ok(m)) return m; } return m; };
 const say = (w, o) => w.send(JSON.stringify(o));
 
-test('two players meet in town, one goes out to the field and gets its monsters', { timeout: 8000 }, async () => {
+test('two players meet in town, one goes out to a map and gets its monsters; every map has its own count', { timeout: 8000 }, async () => {
   const S = await start({ port: 0, tick: 50, snap: 40, quiet: true }); try {
     const url = `ws://127.0.0.1:${S.port}/ws`, a = await open(url), b = await open(url);
     say(a, { t: 'hi', name: 'Ann', cls: 'ironvow', level: 3 }); const oa = await next(a, 'ok'); assert.ok(oa.id);
     say(b, { t: 'hi', name: 'Bob', cls: 'zephyr', job: 1, level: 51 }); const ob = await next(b, 'ok'); assert.notEqual(oa.id, ob.id);
     let s = await until(a, 'snap', m => m.p.length === 1); assert.equal(s.p[0].name, 'Bob'); assert.equal(s.p[0].cls, 'zephyr'); assert.equal(s.map, 'town'); assert.equal(s.n, 2, 'two online');
-    say(b, { t: 'me', map: 'field', x: 0, z: 40, yaw: 1, run: 0, alive: true }); s = await until(a, 'snap', m => m.p.length === 0); assert.equal(s.p.length, 0, 'Bob left town');
-    s = await until(b, 'snap', m => Array.isArray(m.m) && m.m.length > 0); assert.ok(s.m.length > 0, 'the field sends monsters'); assert.equal(s.map, 'field');
+    say(b, { t: 'me', map: 'rust', x: 0, z: 40, yaw: 1, run: 0, alive: true }); s = await until(a, 'snap', m => m.p.length === 0); assert.equal(s.p.length, 0, 'Bob left town'); assert.deepEqual(s.c, { rust: 1, frost: 0 }, 'every snapshot says who is where');
+    s = await until(b, 'snap', m => Array.isArray(m.m) && m.m.length > 0); assert.ok(s.m.length > 0, 'the field sends monsters'); assert.equal(s.map, 'rust'); const on = await (await fetch(`http://127.0.0.1:${S.port}/online`)).json(); assert.deepEqual(on.maps, { rust: 1, frost: 0 });
     say(b, { t: 'hits', h: Array.from({ length: 60 }, () => ({ x: 0, z: 40, r: 9, dmg: 1e6 })) }); s = await until(b, 'snap', m => m.ev.some(e => e.type === 'xp')); assert.ok(s.ev.some(e => e.type === 'xp'), 'a batch of hits is applied and credited');
-    say(b, { t: 'cast', n: 2, x: 0, z: 40 }); say(a, { t: 'me', map: 'field', x: 1, z: 41, yaw: 0, run: 0, alive: true }); say(b, { t: 'say', text: 'hello' });
+    say(b, { t: 'cast', n: 2, x: 0, z: 40 }); say(a, { t: 'me', map: 'rust', x: 1, z: 41, yaw: 0, run: 0, alive: true }); say(b, { t: 'say', text: 'hello' });
     s = await until(a, 'snap', m => m.ev.some(e => e.type === 'say')); assert.ok(s.ev.some(e => e.type === 'say' && e.text === 'hello' && e.name === 'Bob'));
     b.close(); s = await until(a, 'snap', m => m.p.length === 0 && m.n === 1); assert.equal(s.n, 1, 'Bob is gone'); a.close();
   } finally { for (const w of W.splice(0)) try { w.close(); } catch {} await S.close(); }

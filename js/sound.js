@@ -5,7 +5,7 @@
 import { SFX } from './sfxmap.js';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), rnd = (a, b) => a + Math.random() * (b - a), lerp = (a, b, k) => a + (b - a) * k;
 // how loud the ambience is in each place: wind, fire, drone, deep rumble; and how long the room rings
-const PLACES = { heroes: { wind: .02, fire: .04, drone: .03, deep: 0, room: 1.4 }, town: { wind: .06, fire: .045, drone: .022, deep: 0, room: .9 }, tour: { wind: .08, fire: .03, drone: .02, deep: 0, room: .9 }, field: { wind: .13, fire: .06, drone: .035, deep: .07, room: 2.1 } };
+const PLACES = { heroes: { wind: .02, fire: .04, drone: .03, deep: 0, room: 1.4 }, town: { wind: .06, fire: .045, drone: .022, deep: 0, room: .9 }, tour: { wind: .08, fire: .03, drone: .02, deep: 0, room: .9 }, field: { wind: .13, fire: .06, drone: .035, deep: .07, room: 2.1 }, frost: { wind: .21, fire: .02, drone: .03, deep: .09, room: 2.4 } };
 // the material of each monster, for the contact layer of a hit
 const SKIN = { scuttler: 'wood', hound: 'hurt', husk: 'metal', brute: 'thud', boss: 'thud' };
 
@@ -33,7 +33,7 @@ export class Sound {
   impulse(T) { const C = this.ctx, R = C.sampleRate, n = Math.floor(R * T), b = C.createBuffer(2, n, R); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) { const k = i / n; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - k, 2.6) * (i < R * .012 ? i / (R * .012) : 1); } } return b; }
   load() { if (this.bank || this.loading) return this.loading; return this.loading = fetch(new URL('../models/sfx.wav', import.meta.url)).then(r => r.arrayBuffer()).then(a => new Promise((ok, no) => this.ctx.decodeAudioData(a, ok, no))).then(b => { this.bank = b; }).catch(() => { this.failed = true; }); }
   toggle() { this.on = !this.on; this.store.set('mars.sound', this.on ? 'on' : 'off'); if (this.out) this.out.gain.setTargetAtTime(this.on ? .8 : 0, this.ctx.currentTime, .05); return this.on; }
-  scene(mode) { this.mode = mode; if (!this.ctx) return; const P = PLACES[mode] || PLACES.town, t = this.ctx.currentTime; this.wind.gain.setTargetAtTime(P.wind, t, .8); this.fire.gain.setTargetAtTime(P.fire, t, .8); this.drone.gain.setTargetAtTime(P.drone, t, 1.2); this.deep.gain.setTargetAtTime(P.deep, t, 1.2); this.verb.buffer = this.rooms[mode] || this.rooms.town; }
+  scene(mode, map = null) { this.mode = mode; if (!this.ctx) return; const P = PLACES[map] || PLACES[mode] || PLACES.town, t = this.ctx.currentTime; this.wind.gain.setTargetAtTime(P.wind, t, .8); this.fire.gain.setTargetAtTime(P.fire, t, .8); this.drone.gain.setTargetAtTime(P.drone, t, 1.2); this.deep.gain.setTargetAtTime(P.deep, t, 1.2); this.verb.buffer = this.rooms[mode] || this.rooms.town; }
   // where the hero stands and which way the camera looks, so sounds sit left or right and fade with distance
   listen(x, z, yaw) { this.L.x = x; this.L.z = z; this.L.yaw = yaw; }
   swarm(n) { this.swarmN = n; }

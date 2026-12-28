@@ -10,7 +10,7 @@ export const MAPS = [
     all: 'ฟาร์มได้ทั้งทุ่ง ฝูงเกิดใหม่เรื่อย ๆ', fell: 'ราชาสนิมล้มแล้ว ของตำนานตกที่บัลลังก์',
     theme: { bg: '#0e1215', fog: '#101418', fogK: .0135, hemi: ['#6f8aa6', '#4a2014', .72], moon: '#a9ccff', warm: '#ff9a68', flash: ['#5a6a84', '#4a5668'],
       lamp: '#ff5a18', brazier: '#ff7a30', flame: ['#ff6a20', '#ffb048', '#ff4210'], ember: '#ff7a24', ash: '#a86a4a', snow: false, cloth: '#5a100c', bone: '#d8c6a4', grey: '#8f8984', stone: [4.6, 3.9, 3.6], dark: [3.2, 2.8, 2.6],
-      soil: [.50, .37, .31], snowK: 0, rock: [2.3, 1.9, 1.75], pave: [1.02, .86, .80], crack: [[.035, .006, .002], [.95, .07, .006], [1.7, .50, .06]], rim: [.95, .11, .01], tint: [.30, .05, .01], haze: [.060, .066, .078], dust: [.105, .062, .046], glow: [1.6, .22, .02], big: '#ff6a2a', spark: '#ffd060', rage: '#ff3a1a', giant: true, shards: false },
+      soil: [.50, .37, .31], snowK: 0, rock: [2.3, 1.9, 1.75], pave: [1.02, .86, .80], crack: [[.035, .006, .002], [.95, .07, .006], [1.7, .50, .06]], rim: [.95, .11, .01], tint: [.30, .05, .01], haze: [.060, .066, .078], chart: [[255, 96, 24], [128, 108, 94], [62, 50, 46], '#1d1716'], dust: [.105, .062, .046], glow: [1.6, .22, .02], big: '#ff6a2a', spark: '#ffd060', rage: '#ff3a1a', giant: true, shards: false },
     hot: { scuttler: '#ff5a14', hound: '#ff3c0c', husk: '#ff5018', brute: '#ff6a18', boss: '#ff3410' },
     burst: { scuttler: ['#ff8a2a', '#9ad040'], hound: ['#ff4a10', '#ffb048'], husk: ['#ff5a20', '#8a7a70'], brute: ['#ff6a18', '#ffd060'], boss: ['#ff3410', '#ffb040'] } },
   { id: 'frost', n: 'ธารน้ำแข็งเขี้ยวดำ', en: 'Blackfang Glacier', d: 'หิ้งน้ำแข็งหลังสันเขาตะวันออก ฝูงเร็วและหนักกว่า ของตกระดับสูง', lv: 'ระดับ 25 ขึ้นไป', base: 25, harm: 1.6, boss: 'ราชินีน้ำแข็ง', land: FROST,
@@ -18,7 +18,7 @@ export const MAPS = [
     all: 'ฝูงเร็วและกัดแรง ของตกระดับสูงกว่า', fell: 'ราชินีน้ำแข็งล้มแล้ว ของตำนานตกที่บัลลังก์',
     theme: { bg: '#0a1018', fog: '#0d1420', fogK: .0125, hemi: ['#8aa8d0', '#1e2a40', .8], moon: '#cfe2ff', warm: '#7fb8ff', flash: ['#7a8ab0', '#6a7a98'],
       lamp: '#48c8ff', brazier: '#58c0ff', flame: ['#48c0ff', '#b8ecff', '#2a8aff'], ember: '#7ad8ff', ash: '#e8f2ff', snow: true, cloth: '#0c2a5a', bone: '#dfe6ee', grey: '#9aa6b4', stone: [3.4, 3.8, 4.6], dark: [2.4, 2.7, 3.2],
-      soil: [.86, .90, .98], snowK: .82, rock: [1.5, 1.7, 2.1], pave: [.84, .90, 1.02], crack: [[.004, .02, .05], [.06, .45, .95], [.55, 1.0, 1.6]], rim: [.10, .55, .95], tint: [.02, .12, .30], haze: [.075, .09, .12], dust: [.70, .78, .92], glow: [.2, .9, 1.6], big: '#48c8ff', spark: '#d8f4ff', rage: '#2a9aff', giant: true, shards: true },
+      soil: [.86, .90, .98], snowK: .82, rock: [1.5, 1.7, 2.1], pave: [.84, .90, 1.02], crack: [[.004, .02, .05], [.06, .45, .95], [.55, 1.0, 1.6]], rim: [.10, .55, .95], tint: [.02, .12, .30], haze: [.075, .09, .12], chart: [[80, 200, 255], [150, 165, 185], [205, 215, 230], '#2a3340'], dust: [.70, .78, .92], glow: [.2, .9, 1.6], big: '#48c8ff', spark: '#d8f4ff', rage: '#2a9aff', giant: true, shards: true },
     hot: { scuttler: '#38c8ff', hound: '#2aa0ff', husk: '#48b0ff', brute: '#40d0ff', boss: '#20b0ff' },
     burst: { scuttler: ['#4ad0ff', '#a0f0ff'], hound: ['#2a90ff', '#c0e8ff'], husk: ['#58b8ff', '#8a9ab0'], brute: ['#3ad0ff', '#e0f8ff'], boss: ['#20a0ff', '#d0f0ff'] } }];
 export const MAP_OF = Object.fromEntries(MAPS.map(m => [m.id, m]));
