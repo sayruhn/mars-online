@@ -144,7 +144,7 @@ export class War {
   // what lands on this hero: gold to the purse, gear worn if it is better
   receive(d) { const e = { type: 'take', d }; if (d.kind === 'gold') this.gold += d.n; if (d.kind === 'gear') { Object.assign(e, wear(this.gear, d)); this.gold += e.gold; } return e; }
   // online: what the server credited to this hero, even though the field itself is shared
-  credit(xp) { const s = this.shared; this.shared = false; this.gain(xp); this.shared = s; }
+  credit(xp, kill = false) { if (kill) this.kills++; const s = this.shared; this.shared = false; this.gain(xp); this.shared = s; }
   // online: the field as the server sent it. Monsters and drops follow the rows: new ones are made, gone ones dropped, and the usual drawing code sees the usual mobs.
   mirror(rows = [], drops = []) {
     this.ghost = true; const seen = new Set();
