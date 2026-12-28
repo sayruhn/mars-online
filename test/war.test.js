@@ -209,8 +209,8 @@ test('a signature monster: after enough kills one rises near the hero, far bigge
   assert.equal(w.mobs.filter(m => m.sig && m.hp > 0).length, 1, 'never two at once');
   w.hit(s.x, s.z, .5, 1e9); ev = w.tick(.05, hero);
   assert.ok(ev.some(e => e.type === 'sigdie' && e.m === s), 'its fall is announced');
-  assert.ok(w.drops.some(d => d.kind === 'gear' && d.rank >= 2), 'rare gear always drops');
-  assert.ok(w.drops.filter(d => d.kind === 'gold').length >= 3, 'and a pile of gold');
+  assert.ok(w.drops.some(d => d.d.kind === 'gear' && d.d.rank >= 2), 'rare gear always drops');
+  assert.ok(w.drops.filter(d => d.d.kind === 'gold').length >= 3, 'and a pile of gold');
   for (let i = 0; i < 5; i++) slay(w); w.tick(.05, hero);
   assert.equal(w.mobs.filter(m => m.sig && m.hp > 0).length, 1, 'after its fall the count starts again');
   assert.equal(make([camp()]).sig, null, 'a map without one never calls any');

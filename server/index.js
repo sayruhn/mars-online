@@ -32,7 +32,7 @@ function serve(req, res) {
 
 export function start({ port = Number(process.env.PORT) || 5200, host = '127.0.0.1', tick = 50, snap = 100, quiet = false, touch = false } = {}) {
   // every farming map runs here at once, each with its own packs
-  const room = new Room({ maps: Object.fromEntries(MAPS.map(m => [m.id, { camps: m.land.layCamps(touch), solids: m.land.solids(), edge: m.land.EDGE, base: m.base, harm: m.harm, names: m.loot }])) }), socks = new Map(), all = new Set(); let n = 0, last = Date.now();
+  const room = new Room({ maps: Object.fromEntries(MAPS.map(m => [m.id, { camps: m.land.layCamps(touch), solids: m.land.solids(), edge: m.land.EDGE, base: m.base, harm: m.harm, names: m.loot, sig: m.sig }])) }), socks = new Map(), all = new Set(); let n = 0, last = Date.now();
   const server = http.createServer((req, res) => { if ((req.url || '').split('?')[0] === '/online') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' }); return res.end(JSON.stringify({ ok: true, n: room.players.size, maps: room.counts() })); } serve(req, res); });
   attach(server, '/ws', sock => {
     let id = null, count = 0, since = Date.now(); all.add(sock); const hello = setTimeout(() => { if (!id) sock.close(1008); }, 10000); hello.unref();

@@ -14,7 +14,7 @@ export class Room {
   // maps: { id: { camps, solids, edge, base, harm } }, one War each. The old single-map form (camps, solids, edge) makes one map called 'field'.
   constructor({ maps, camps = [], solids = [], edge = 400, rnd = Math.random, level = 1 } = {}) {
     if (!maps) maps = { field: { camps, solids, edge } };
-    this.wars = {}; for (const id in maps) { const o = maps[id], w = new War({ camps: o.camps || [], solids: o.solids || [], edge: o.edge ?? 400, base: o.base, harm: o.harm, names: o.names, rnd, shared: true }); w.level = level; this.wars[id] = w; }
+    this.wars = {}; for (const id in maps) { const o = maps[id], w = new War({ camps: o.camps || [], solids: o.solids || [], edge: o.edge ?? 400, base: o.base, harm: o.harm, names: o.names, sig: o.sig || null, rnd, shared: true }); w.level = level; this.wars[id] = w; }
     this.maps = ['town', 'away', ...Object.keys(this.wars)]; this.players = new Map(); this.q = new Map(); this.time = 0;
   }
   // the first map's war, for the old single-map callers
@@ -45,7 +45,7 @@ export class Room {
     for (const id in this.wars) {
       const here = [...this.players.values()].filter(p => p.map === id), ev = this.wars[id].tick(dt, here.map(p => ({ id: p.id, x: p.x, z: p.z, alive: p.alive })));
       for (const e of ev) {
-        const o = e.type === 'die' ? { type: 'die', id: e.m.id } : e.type === 'bite' ? { type: 'bite', dmg: e.dmg, id: e.m.id, who: e.who } : e.type === 'slam' ? { type: 'slam', x: e.x, z: e.z, r: e.r, id: e.m.id } : e.type === 'phase' ? { type: 'phase', n: e.n, id: e.m.id } : e.type === 'xp' ? { type: 'xp', xp: e.xp, who: e.who } : e.type === 'take' ? { type: 'take', d: e.d, who: e.who } : e.type === 'warn' ? { type: 'warn', x: e.x, z: e.z, r: e.r, T: e.T } : e.type === 'rift' ? { type: 'rift', x: e.x, z: e.z, r: e.r } : null;
+        const o = e.type === 'die' ? { type: 'die', id: e.m.id } : e.type === 'bite' ? { type: 'bite', dmg: e.dmg, id: e.m.id, who: e.who } : e.type === 'slam' ? { type: 'slam', x: e.x, z: e.z, r: e.r, id: e.m.id } : e.type === 'phase' ? { type: 'phase', n: e.n, id: e.m.id } : e.type === 'xp' ? { type: 'xp', xp: e.xp, who: e.who } : e.type === 'take' ? { type: 'take', d: e.d, who: e.who } : e.type === 'warn' ? { type: 'warn', x: e.x, z: e.z, r: e.r, T: e.T } : e.type === 'rift' ? { type: 'rift', x: e.x, z: e.z, r: e.r } : e.type === 'sig' ? { type: 'sig', id: e.m.id } : e.type === 'sigdie' ? { type: 'sigdie', id: e.m.id } : null;
         if (!o) continue; if (o.who !== undefined) { this.q.get(o.who)?.push(o); if (o.type === 'xp') this.share(o, id, here); continue; } for (const p of here) this.q.get(p.id)?.push(o);
       }
     }
@@ -58,7 +58,7 @@ export class Room {
     for (const p of this.players.values()) if (p !== me && p.map === me.map) s.p.push({ id: p.id, name: p.name, cls: p.cls, job: p.job, level: p.level, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), run: r2(p.run), act: p.act, alive: p.alive });
     const W = this.wars[me.map];
     if (W) {
-      s.m = []; s.d = []; for (const m of W.mobs) { if (Math.abs(m.x - me.x) > NEAR || Math.abs(m.z - me.z) > NEAR) continue; s.m.push([m.id, m.kind, r2(m.x), r2(m.z), r2(m.yaw), Math.ceil(m.hp), Math.ceil(m.max), m.st, m.awake ? 1 : 0, m.chief ? 1 : 0, r2(m.size), r2(m.t)]); }
+      s.m = []; s.d = []; for (const m of W.mobs) { if (Math.abs(m.x - me.x) > NEAR || Math.abs(m.z - me.z) > NEAR) continue; s.m.push([m.id, m.kind, r2(m.x), r2(m.z), r2(m.yaw), Math.ceil(m.hp), Math.ceil(m.max), m.st, m.awake ? 1 : 0, m.chief ? 1 : 0, r2(m.size), r2(m.t), m.sig ? 1 : 0]); }
       for (const o of W.drops) { if (Math.abs(o.x - me.x) > NEAR || Math.abs(o.z - me.z) > NEAR) continue; s.d.push([o.id, r2(o.x), r2(o.z), o.d, o.fly ? 1 : 0]); }
     }
     return s;
