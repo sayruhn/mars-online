@@ -12,6 +12,8 @@ Journeys: a pack sleeps until the hero is near, then wakes together; a monster w
 | GREEN | `f5df9a1` Rust King phases | 51 pass, 0 fail |
 | RED, Shift dash | `test/logic.test.js`: either Shift is the dash key | 1 fail |
 | GREEN | `ccdaf82` Shift uses the class's dash skill | 52 pass, 0 fail |
+| RED, number row and mouse aim | `5731863` tests: Digit1 to Digit0 are skills 1 to 10 and the letters do nothing, `pointAim` holds the point within range and gives the facing, `aimKind` sorts every skill into place / self / dir, slots 9 and 10 exist empty | import fails (functions missing), then 4 fail when the code is broken on purpose |
+| GREEN | `b0e40f4` number row, mouse aim with a ground ring, two spare slots | 55 pass, 0 fail |
 
 Rule-break check: 19 deliberate breaks of `war.js` (bite range, push, xp, loot, rift count, dead bite) were each caught by at least one test after `bites the dead` was added.
 
