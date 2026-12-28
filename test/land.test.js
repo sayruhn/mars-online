@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EDGE, GATE, THRONE, lava, road, height, layCamps, solids, fireSolids, wallSolids, pillarSolids, WALLS, PILLARS } from '../js/land.js';
+import { EDGE, GATE, THRONE, lava, road, height, layCamps, solids, fireSolids, wallSolids, pillarSolids, scatter, WALLS, PILLARS } from '../js/land.js';
 import { MAPS, MAP_OF } from '../js/maps.js';
 
 test('three farming maps, each on its own land: the ice map is harder, the starfall chasm hardest, all laid out the same way every time', () => {
@@ -27,5 +27,17 @@ test('the land is pure numbers: the same camps every time, all inside the edge a
 test('what blocks the way: fire rows, walls with a gap where the arch is, a circle per pillar', () => {
   const f = fireSolids(), w = wallSolids(), p = pillarSolids(); assert.ok(f.length > 20 && f.every(s => s.r > 0 && lava(s.x, s.z) > .85));
   assert.equal(w.length, WALLS.length + WALLS.filter(x => x[5]).length); assert.ok(w.every(s => s.w > 0 && s.d === 1.2)); assert.equal(p.length, PILLARS.length);
-  assert.equal(solids().length, f.length + w.length + p.length); assert.ok(road(0, 20) > .5 && road(60, 60) < .05); assert.ok(height(0, 0) < 2 && height(EDGE + 30, 0) > 8, 'the ground rises past the edge');
+  const sc = scatter(); assert.equal(solids().length, f.length + w.length + p.length + sc.graves.length + sc.trees.length + sc.rocks.length + sc.spires.length, 'the loose things block too'); assert.ok(road(0, 20) > .5 && road(60, 60) < .05); assert.ok(height(0, 0) < 2 && height(EDGE + 30, 0) > 8, 'the ground rises past the edge');
+});
+
+test('the scatter of graves, dead trees, big rocks and crystal spires is part of the land, so the server blocks the same spots the browser draws', () => {
+  for (const m of MAPS) {
+    const L = m.land, s = L.scatter(); assert.deepEqual(s, L.scatter(), 'the same every time'); const base = L.pillarSolids(L.wallSolids(L.fireSolids())), clear = (x, z, pad) => base.every(b => Math.hypot(b.x - x, b.z - z) >= (b.r || 5) + pad);
+    assert.ok(s.graves.length >= 18 && s.trees.length >= 30 && s.rocks.length >= 40, m.id + ' has graves, trees and rocks'); assert.equal(s.spires.length, m.id === 'rust' ? 0 : 44, m.id + ' spires');
+    for (const g of s.graves) assert.ok(Math.hypot(g.x, g.z) <= L.EDGE - 4 && L.lava(g.x, g.z) <= .1 && g.h > 1, 'a grave inside the edge and out of fire');
+    for (const t of s.trees) assert.ok(L.road(t.x, t.z) <= .05 && L.lava(t.x, t.z) <= .02 && Math.hypot(t.x - L.GATE.x, t.z - L.GATE.z) >= 10 && Math.hypot(t.x - L.THRONE.x, t.z - L.THRONE.z) >= 19 && clear(t.x, t.z, 2.5) && t.s > 0 && t.a >= 0, 'a tree off the road, out of fire, away from the gate, the throne and the walls');
+    for (const r of s.rocks) assert.ok(L.road(r.x, r.z) <= .1 && Math.hypot(r.x - L.THRONE.x, r.z - L.THRONE.z) >= 17 && clear(r.x, r.z, 2.4) && r.s > 0, 'a rock off the road and the throne');
+    for (const p of s.spires) assert.ok(L.road(p.x, p.z) <= .05 && L.lava(p.x, p.z) <= .05 && Math.hypot(p.x - L.GATE.x, p.z - L.GATE.z) >= 12 && p.h > 3 && p.s > 0, 'a spire off the road, out of fire and away from the gate');
+    const all = L.solids(); assert.equal(all.length, base.length + s.graves.length + s.trees.length + s.rocks.length + s.spires.length, m.id + ': the solids include the scatter'); assert.ok(all.some(o => o.r > 1.5), 'big rocks block widely');
+  }
 });
