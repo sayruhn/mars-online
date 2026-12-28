@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Room, NEAR } from '../server/room.js';
+import { Room, NEAR, SHARE_R, SHARE } from '../server/room.js';
 import { rng } from '../js/rng.js';
 
 const camp = (o = {}) => ({ x: 0, z: 0, r: 8, mix: { scuttler: 20, hound: 6 }, ...o });
@@ -50,4 +50,14 @@ test('one room, several maps: each map runs its own monsters, and a player hears
   const sa = r.snapshot('a'), sb = r.snapshot('b'); assert.equal(sa.map, 'rust'); assert.deepEqual(sa.p, [], 'Bob is on another map'); assert.equal(sa.m.length, 3); assert.ok(sa.m.every(m => m[1] === 'scuttler')); assert.equal(sb.m.length, 4); assert.ok(sb.m.every(m => m[1] === 'hound')); assert.ok(sb.m[0][6] > sa.m[0][6] * 3, 'the ice map is of a higher level');
   r.hit('a', { x: 10, z: 0, r: 9, dmg: 1e6 }); run(r, 1.5); const ea = r.snapshot('a').ev, eb = r.snapshot('b').ev; assert.equal(ea.filter(e => e.type === 'die').length, 3); assert.equal(eb.filter(e => e.type === 'die').length, 0, 'Bob heard nothing of it'); assert.equal(r.wars.frost.mobs.filter(m => m.hp > 0).length, 4);
   r.move('a', { map: 'moon' }); assert.equal(r.players.get('a').map, 'rust', 'an unknown map is ignored'); r.move('a', { map: 'frost', x: 10, z: 0 }); r.tick(.05); assert.deepEqual(r.snapshot('b').p.map(p => p.id), ['a'], 'now they meet'); assert.deepEqual(r.counts(), { rust: 0, frost: 2 });
+});
+
+test('nearby players share the experience of a kill: the striker gets all of it, a friend within SHARE_R gets a share, a far one and one in town get nothing', () => {
+  const r = make([camp({ x: 10, z: 0, mix: { scuttler: 3 } })]); r.join('a', { name: 'Ann', cls: 'ironvow' }); r.join('b', { name: 'Bob', cls: 'zephyr' }); r.join('c', { name: 'Cat', cls: 'moonseer' }); r.join('d', { name: 'Dan', cls: 'ironvow' });
+  r.move('a', { map: 'field', x: 10, z: 0, yaw: 0, run: 0, alive: true }); r.move('b', { map: 'field', x: 10 + SHARE_R - 1, z: 0, yaw: 0, run: 0, alive: true }); r.move('c', { map: 'field', x: 10 + SHARE_R + 30, z: 0, yaw: 0, run: 0, alive: true }); r.tick(.05);
+  r.hit('a', { x: 10, z: 0, r: 9, dmg: 1e6 }); run(r, 1.5);
+  const xp = id => r.snapshot(id).ev.filter(e => e.type === 'xp'), xa = xp('a'), xb = xp('b');
+  assert.equal(xa.length, 3); assert.ok(xa.every(e => !e.share && e.xp >= 4), 'the striker gets the whole experience');
+  assert.equal(xb.length, 3); assert.ok(xb.every((e, i) => e.share === true && e.by === 'Ann' && e.xp === Math.round(xa[i].xp * SHARE)), 'the friend near by gets a share, marked with who struck');
+  assert.equal(xp('c').length, 0, 'too far away'); assert.equal(xp('d').length, 0, 'in town'); assert.ok(SHARE_R >= 15 && SHARE > 0 && SHARE < 1);
 });
