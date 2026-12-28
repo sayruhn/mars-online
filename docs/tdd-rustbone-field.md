@@ -45,6 +45,8 @@ Journeys: a pack sleeps until the hero is near, then wakes together; a monster w
 | Browser | two tabs on the local server, Ann (knight 51) and Bob (archer 54) 5 m apart on Rustbone Field, both fighting: both HUDs show the other as farming partner, Bob gained 235 experience in 7 s without a kill of his own, Ann's feed shows "à¹à¸à¹à¸ EXP +16 à¸à¸²à¸ Bob" | pictures p1-ann, p1-bob |
 | RED, loot names | `test/war.test.js`: a war made with its own name table drops gear named from it rank by rank, without a table the old names stay; `test/land.test.js`: every map has four names per slot and no name is shared between maps | 2 fail |
 | GREEN, loot names | `759f721` `NAMES` exported from `js/war.js`, `rollLoot` and `War` take `names`; `loot` per map in `js/maps.js` (glacier: ice and snow, chasm: star and violet crystal); the farm, the room and the server pass the map table | 95 pass; break (chasm weapon name set to the glacier's) caught, 1 fail |
+| RED, scatter | `test/land.test.js`: `scatter()` on every land gives the same graves, trees, rocks and spires every time, each off the road, out of fire and clear of walls and the gate; `solids()` counts them | import fails (no `scatter`) |
+| GREEN, scatter | `feb99a3` `scatter()` in `makeLand` (seeded `seed + 7`, grave rows at `graves`, spires when `spires`), `scatterSolids` in `solids()`; `js/field.js` draws graves, trees, big rocks and spires from the land instead of its own random; a ring spire never stands on the road | 96 pass; break (solids without the scatter) caught, 2 fail |
 
 Rule-break check: 19 deliberate breaks of `war.js` (bite range, push, xp, loot, rift count, dead bite) were each caught by at least one test after `bites the dead` was added.
 
