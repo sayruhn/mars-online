@@ -128,3 +128,29 @@ test('when the king falls his guard crumbles with him: no kills, no loot for the
   const [w, b] = one('boss', 0, 0), h = { x: 0, z: 12, alive: true }; b.hp = b.max * .2; run(w, h, .3); const guard = w.mobs.filter(m => m.guard === b); assert.ok(guard.length >= 6); const kills = w.kills, drops = w.drops.length;
   w.hit(0, 0, 1.8, 1e9); run(w, h, 1); assert.equal(w.kills, kills + 1, 'only the king counts'); assert.ok(guard.every(m => m.hp <= 0), 'guard gone'); assert.ok(w.drops.length > drops, 'the king left his loot'); assert.ok(w.drops.filter(d => d.d.kind === 'gear' && d.d.rank === 3).length >= 1, 'a legendary piece');
 });
+
+// ----- several heroes in one field (the online game) -----
+test('with several heroes each monster chases and bites the nearest one, and the bite names the hero', () => {
+  const w = make([]), a = { id: 'a', x: 0, z: 0, alive: true }, b = { id: 'b', x: 30, z: 0, alive: true }; w.spawn('husk', 2, 0).st = 'idle'; w.spawn('husk', 28, 0).st = 'idle';
+  const ev = run(w, [a, b], 5), bites = ev.filter(e => e.type === 'bite'); assert.ok(bites.some(e => e.who === 'a') && bites.some(e => e.who === 'b'), 'both were bitten');
+  for (const m of w.mobs) assert.ok(Math.hypot(m.x - (m.x < 15 ? a.x : b.x), m.z) < KINDS.husk.reach + .6, 'each stays by its own hero');
+  const v = make([]); v.spawn('husk', 2, 0).st = 'idle'; const one = run(v, { x: 0, z: 0, alive: true }, 3).filter(e => e.type === 'bite'); assert.ok(one.length > 0 && one.every(e => e.who === undefined), 'a single hero works as before');
+});
+test('a dead hero is left alone while the live one is still chased', () => {
+  const w = make([]), a = { id: 'a', x: 0, z: 0, alive: false }, b = { id: 'b', x: 6, z: 0, alive: true }; w.spawn('husk', 1.5, 0).st = 'idle';
+  const ev = run(w, [a, b], 4); assert.ok(ev.filter(e => e.type === 'bite').every(e => e.who === 'b')); assert.ok(ev.some(e => e.type === 'bite'));
+});
+test('a kill credits the hero who struck; in a shared field the War itself does not level up or keep the loot', () => {
+  const w = make([], { shared: true }); w.level = 3; const m = w.spawn('husk', 0, 2); w.hit(0, 2, 1, 1e9, { by: 'b' }); const ev = w.flush();
+  assert.ok(m.hp <= 0); assert.deepEqual(ev.filter(e => e.type === 'xp').map(e => [e.xp > 0, e.who]), [[true, 'b']]); assert.equal(w.level, 3); assert.equal(w.xp, 0);
+  w.drop({ kind: 'gold', n: 40 }, 0, 0); const t = run(w, [{ id: 'a', x: 0, z: 0, alive: true }], 1).filter(e => e.type === 'take'); assert.equal(t.length, 1); assert.equal(t[0].who, 'a'); assert.equal(t[0].d.n, 40); assert.equal(w.gold, 0, 'the gold is the player\'s, not the field\'s');
+  const v = make([]); v.hit(0, 0, 0, 1); assert.equal(v.level, 1); v.drop({ kind: 'gold', n: 40 }, 0, 0); run(v, { x: 0, z: 0, alive: true }, 1); assert.equal(v.gold, 40, 'alone, the field keeps the hero\'s gold as before');
+});
+test('a drop flies to the nearest hero and only that hero takes it', () => {
+  const w = make([], { shared: true }), a = { id: 'a', x: 0, z: 0, alive: true }, b = { id: 'b', x: 4, z: 0, alive: true }; w.drop({ kind: 'gold', n: 5 }, 3, 0);
+  const ev = run(w, [a, b], 2).filter(e => e.type === 'take'); assert.equal(ev.length, 1); assert.equal(ev[0].who, 'b');
+});
+test('a rift opens round the hero whose kill filled it', () => {
+  const w = make([camp({ mix: { scuttler: 40 } })], { rift: 30, refill: 1e9, shared: true }), a = { id: 'a', x: 0, z: 0, alive: true }, b = { id: 'b', x: 60, z: 0, alive: true };
+  w.hit(0, 0, 60, 1e9, { by: 'b' }); const ev = run(w, [a, b], .5); const r = ev.find(e => e.type === 'rift'); assert.ok(r); assert.equal(r.who, 'b'); assert.ok(Math.hypot(r.x - 60, r.z) < 1);
+});

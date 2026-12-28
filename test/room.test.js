@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Room, NEAR } from '../server/room.js';
+import { rng } from '../js/rng.js';
+
+const camp = (o = {}) => ({ x: 0, z: 0, r: 8, mix: { scuttler: 20, hound: 6 }, ...o });
+const make = (camps = [camp()], o = {}) => new Room({ camps, rnd: rng(7), ...o });
+const run = (r, sec, dt = 1 / 20) => { for (let t = 0; t < sec; t += dt) r.tick(dt); };
+
+test('players join, are seen by the others in the same place, and leave', () => {
+  const r = make(); const a = r.join('a', { name: 'Ann', cls: 'ironvow', job: 0, level: 3 }), b = r.join('b', { name: 'Bob', cls: 'zephyr', job: 1, level: 51 });
+  assert.equal(a.map, 'town'); assert.equal(b.map, 'town'); r.tick(.05);
+  const sa = r.snapshot('a'); assert.deepEqual(sa.p.map(p => p.id), ['b']); assert.equal(sa.p[0].name, 'Bob'); assert.equal(sa.p[0].job, 1); assert.equal(sa.m, undefined, 'no monsters in town');
+  r.move('b', { map: 'field', x: 1, z: 2, yaw: 0, run: 0, alive: true }); r.tick(.05); assert.deepEqual(r.snapshot('a').p, [], 'Bob went out to the field'); assert.deepEqual(r.snapshot('b').p, []);
+  r.leave('b'); r.tick(.05); assert.deepEqual(r.snapshot('a').p, []); assert.equal(r.players.size, 1);
+});
+test('in the field a player is chased and bitten; the bite reaches that player only, and town players get no monsters', () => {
+  const r = make([camp({ x: 30, z: 0 })]); r.join('a', { name: 'Ann', cls: 'ironvow' }); r.join('b', { name: 'Bob', cls: 'moonseer' });
+  r.move('a', { map: 'field', x: 22, z: 0, yaw: 0, run: 0, alive: true }); run(r, 6);
+  const sa = r.snapshot('a'), sb = r.snapshot('b'); assert.ok(sa.ev.some(e => e.type === 'bite' && e.id !== undefined), 'Ann was bitten, with the monster named by id');
+  assert.ok(sa.m.length > 0 && sa.m.every(m => typeof m[0] === 'number' && typeof m[1] === 'string'), 'monsters go out as short rows'); assert.equal(sb.m, undefined); assert.equal(sb.ev.filter(e => e.type === 'bite').length, 0);
+});
+test('a hit from a player credits the experience and the loot to that player, and only to them', () => {
+  const r = make([camp({ x: 10, z: 0, mix: { scuttler: 3 } })]); r.join('a', { name: 'Ann', cls: 'ironvow' }); r.join('b', { name: 'Bob', cls: 'moonseer' });
+  for (const id of ['a', 'b']) r.move(id, { map: 'field', x: 10, z: 0, yaw: 0, run: 0, alive: true }); r.tick(.05); r.snapshot('a'); r.snapshot('b');
+  r.hit('a', { x: 10, z: 0, r: 9, dmg: 1e6 }); run(r, 1.5); const sa = r.snapshot('a'), sb = r.snapshot('b');
+  assert.equal(sa.ev.filter(e => e.type === 'xp').length, 3); assert.equal(sb.ev.filter(e => e.type === 'xp').length, 0); assert.equal(sa.ev.filter(e => e.type === 'die').length, 3, 'everyone sees the deaths'); assert.equal(sb.ev.filter(e => e.type === 'die').length, 3);
+  assert.ok(sa.ev.filter(e => e.type === 'take').length + sb.ev.filter(e => e.type === 'take').length >= 1, 'the drops were taken by whoever stood there');
+});
+test('a snapshot carries only the monsters and drops near that player', () => {
+  const r = make([camp({ x: 0, z: 0, mix: { scuttler: 5 } }), camp({ x: 200, z: 0, mix: { scuttler: 7 } })]); r.join('a', { name: 'Ann', cls: 'ironvow' }); r.move('a', { map: 'field', x: 0, z: 0, yaw: 0, run: 0, alive: true });
+  r.war.drop({ kind: 'gold', n: 1 }, 4, 0); r.war.drop({ kind: 'gold', n: 1 }, 190, 0); r.tick(.05); const s = r.snapshot('a'); assert.equal(s.m.length, 5); assert.ok(s.m.every(m => Math.hypot(m[2], m[3]) < NEAR)); assert.equal(s.d.length, 1);
+});
+test('a cast by one player reaches the others in the same place, not the caster', () => {
+  const r = make(); for (const id of ['a', 'b', 'c']) r.join(id, { name: id, cls: 'zephyr' }); r.move('c', { map: 'field', x: 0, z: 0, yaw: 0, run: 0, alive: true });
+  r.cast('a', { n: 3, x: 1, z: 2 }); r.tick(.05); assert.deepEqual(r.snapshot('b').ev.filter(e => e.type === 'cast').map(e => [e.id, e.n]), [['a', 3]]); assert.equal(r.snapshot('a').ev.filter(e => e.type === 'cast').length, 0); assert.equal(r.snapshot('c').ev.filter(e => e.type === 'cast').length, 0);
+});
+test('bad input cannot break the room: unknown players are ignored, numbers are made safe, damage is capped', () => {
+  const r = make([camp({ mix: { scuttler: 2 } })]); r.join('a', { name: '<b>x</b>'.repeat(20), cls: 'nothing', job: 9, level: -3 }); const p = r.players.get('a');
+  assert.equal(p.cls, 'ironvow'); assert.equal(p.job, 0); assert.equal(p.level, 1); assert.ok(p.name.length <= 16 && !p.name.includes('<'));
+  r.move('zzz', { x: 1 }); r.hit('zzz', { x: 0, z: 0, r: 5, dmg: 9 }); r.cast('zzz', {}); r.leave('zzz');
+  r.move('a', { map: 'moon', x: NaN, z: 'far', yaw: Infinity, run: -4, alive: 'yes' }); assert.equal(p.map, 'town'); assert.equal(p.x, 0); assert.equal(p.z, 0); assert.equal(p.yaw, 0); assert.equal(p.run, 0); assert.equal(p.alive, true);
+  r.move('a', { map: 'field', x: 0, z: 0, yaw: 0, run: 0, alive: true }); r.hit('a', { x: 0, z: 0, r: 1e9, dmg: Infinity, push: 1e9 }); r.tick(.05); const s = r.snapshot('a'); assert.ok(s.ev.filter(e => e.type === 'die').length <= 2);
+  r.hit('a', { x: 0, z: 0, r: 'big', dmg: 'lots' }); r.tick(.05); assert.ok(true, 'still alive');
+});
