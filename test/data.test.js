@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CLASSES, FX_KINDS, ELEMENT, elementOf } from '../js/data.js';
+import { CLASSES, FX_KINDS, ELEMENT, elementOf, GORE, goreOf } from '../js/data.js';
+import { KINDS } from '../js/war.js';
 
 test('every skill has an effect the game draws and an icon; the second-job skills have effects and icons of their own', () => {
   assert.ok(Array.isArray(FX_KINDS) && FX_KINDS.length >= 12, 'the list of drawn effects exists');
@@ -21,4 +22,10 @@ test('every skill draws from an element: the class default or its own, and each 
   assert.equal(elementOf('moonseer', { fx: 'eclipse', el: 'arcane' }), 'arcane');
   for (const c of CLASSES) for (const s of [...c.skills, ...(c.job2?.skills || [])]) assert.ok(ELEMENT[elementOf(c.id, s)], `${c.id} ${s.n} has an element`);
   const sage = CLASSES.find(c => c.id === 'moonseer'); assert.equal(sage.job2.skills.find(s => s.fx === 'eclipse').el, 'arcane'); assert.equal(sage.skills.find(s => s.fx === 'pull').el, 'arcane');
+});
+
+test('every monster kind bleeds its own way: a dark blood colour and a splat that grows with the monster', () => {
+  for (const k of Object.keys(KINDS)) { const g = goreOf(k); assert.match(g.col, /^#[0-9a-f]{6}$/, k + ' blood colour'); assert.ok(g.r > 0 && g.r < 6, k + ' splat size'); assert.ok(GORE[k], k + ' in GORE'); }
+  assert.ok(goreOf('hound').r > goreOf('scuttler').r, 'hound bigger than scuttler'); assert.ok(goreOf('brute').r > goreOf('hound').r, 'brute bigger than hound'); assert.ok(goreOf('boss').r > goreOf('brute').r, 'boss biggest');
+  assert.deepEqual(goreOf('nobody'), goreOf('scuttler'), 'unknown kinds bleed like a scuttler');
 });
