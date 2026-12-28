@@ -59,8 +59,12 @@ export class Presses {
 
 // Mana, waiting times and potions for one hero.
 export class Slots {
-  constructor(cls, items) { this.cls = cls; this.items = items; this.hp = 100; this.mp = 100; this.s = new Array(8).fill(0); this.i = new Array(4).fill(0); this.haste = 0; }
-  tick(dt) { this.mp = Math.min(100, this.mp + dt * 6); this.hp = Math.min(100, this.hp + dt); this.haste = Math.max(0, this.haste - dt); this.s = this.s.map(v => Math.max(0, v - dt)); this.i = this.i.map(v => Math.max(0, v - dt)); }
+  constructor(cls, items) { this.cls = cls; this.items = items; this.hp = 100; this.mp = 100; this.s = new Array(8).fill(0); this.i = new Array(4).fill(0); this.haste = 0; this.guard = 0; }
+  tick(dt) { this.mp = Math.min(100, this.mp + dt * 6); if (this.hp > 0) this.hp = Math.min(100, this.hp + dt); this.guard = Math.max(0, this.guard - dt); this.haste = Math.max(0, this.haste - dt); this.s = this.s.map(v => Math.max(0, v - dt)); this.i = this.i.map(v => Math.max(0, v - dt)); }
   skill(n) { const k = this.cls.skills[n]; if (!k) return 'none'; if (this.s[n] > 0) return 'wait'; if (this.mp < k.mp) return 'mana'; this.mp -= k.mp; this.s[n] = k.cd; return 'ok'; }
   item(n) { const k = this.items[n]; if (!k) return 'none'; if (this.i[n] > 0) return 'wait'; this.i[n] = k.cd; if (k.kind === 'hp') this.hp = Math.min(100, this.hp + 50); if (k.kind === 'mp') this.mp = Math.min(100, this.mp + 60); if (k.kind === 'haste') this.haste = 6; return 'ok'; }
+  // true when this blow brings the hero down
+  hurt(d) { if (this.hp <= 0) return false; this.hp = Math.max(0, this.hp - d * (this.guard > 0 ? .5 : 1)); return this.hp === 0; }
+  heal(n) { if (this.hp > 0) this.hp = Math.min(100, this.hp + n); }
+  rise() { this.hp = this.mp = 100; }
 }

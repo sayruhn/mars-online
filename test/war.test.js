@@ -29,7 +29,7 @@ test('a woken monster walks up, stops at arm length and bites', () => {
 test('stepping away during the wind up avoids the bite', () => {
   const [w, m] = one('husk', 0, 1.4), h = { x: 0, z: 0, alive: true }; let ev = []; while (m.st !== 'wind') ev.push(...w.tick(1 / 60, h)); h.x = 12; ev = run(w, h, KINDS.husk.wind + .1, 1 / 60); assert.equal(ev.filter(e => e.type === 'bite').length, 0);
 });
-test('a dead hero is left alone', () => { const [w] = one('husk', 0, 1.2); assert.equal(run(w, { x: 0, z: 0, alive: false }, 3).length, 0); });
+test('a dead hero is left alone', () => { const [w] = one('husk', 0, 1.2); assert.equal(run(w, { x: 0, z: 0, alive: false }, 3).length, 0); const [v, m] = one('husk', 0, 1.2), h = { x: 0, z: 0, alive: true }; while (m.st !== 'wind') v.tick(1 / 60, h); h.alive = false; assert.equal(run(v, h, 3).filter(e => e.type === 'bite').length, 0, 'a blow already on its way must stop too'); });
 test('a crowd does not melt into one spot', () => {
   const w = make([camp({ mix: { husk: 30 } })]); run(w, { x: 0, z: 0, alive: true }, 6); const L = alive(w); let worst = 9;
   for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) worst = Math.min(worst, Math.hypot(L[i].x - L[j].x, L[i].z - L[j].z) / (L[i].r + L[j].r)); assert.ok(worst > .55, 'closest pair ' + worst);
@@ -52,12 +52,13 @@ test('a cleared camp fills again quickly, never on top of the hero', () => {
   const w = make([camp()], { refill: 5 }); w.hit(0, 0, 60, 1e9); assert.equal(alive(w).length, 0); const h = { x: 0, z: 0, alive: true }; let back = 0;
   run(w, h, 9, 1 / 30, () => { for (const m of w.mobs) if (m.st === 'rise' && m.t < .05 && m.hp > 0) { back++; assert.ok(Math.hypot(m.x - h.x, m.z - h.z) > 4.4, 'too close'); } }); assert.ok(back >= 26, 'came back ' + back); assert.equal(alive(w).length, 26);
 });
-test('bodies are cleaned away so the list does not grow for ever', () => { const w = make([camp()], { refill: 2 }); for (let i = 0; i < 12; i++) { w.hit(0, 0, 60, 1e9); run(w, far, 4); } assert.ok(w.mobs.length < 80, String(w.mobs.length)); });
+test('bodies are cleaned away so the list does not grow for ever', () => { const w = make([camp()], { refill: 2, rift: 1e9 }); for (let i = 0; i < 12; i++) { w.hit(0, 0, 60, 1e9); run(w, far, 4); } assert.ok(w.mobs.length < 80, String(w.mobs.length)); });
 test('monsters that lose the hero go home', () => { const w = make(), h = { x: 11, z: 0, alive: true }; run(w, h, 2); h.x = 400; run(w, h, 14); assert.ok(w.mobs.every(m => !m.awake)); assert.ok(w.mobs.every(m => Math.hypot(m.x, m.z) < 14)); });
 test('enough kills open a rift: a second pack rises round the hero and is not refilled', () => {
   const w = make([camp({ mix: { scuttler: 40 } })], { rift: 30, refill: 1e9 }), h = { x: 0, z: 0, alive: true }; w.hit(0, 0, 60, 1e9); const ev = run(w, h, .5), r = ev.find(e => e.type === 'rift'); assert.ok(r); assert.ok(alive(w).length >= 30, String(alive(w).length));
   w.riftNo = 1e9; w.hit(0, 0, 90, 1e9); run(w, h, 20); assert.equal(alive(w).length, 0);
 });
+test('rift monsters fade when the hero runs away, without giving experience', () => { const w = make([], { rift: 1e9 }), h = { x: 0, z: 0, alive: true }; w.openRift(h); assert.ok(alive(w).length >= 30); h.x = 90; const ev = run(w, h, 8); assert.equal(w.mobs.length, 0); assert.equal(ev.filter(e => e.type === 'xp').length, 0); });
 test('leaders are tougher and worth more', () => { const w = make([]), a = w.spawn('husk', 0, 0), b = w.spawn('husk', 5, 0, { chief: true }); assert.ok(b.max > a.max * 2.5); assert.ok(b.xp > a.xp * 3); assert.ok(b.size > a.size); });
 test('levels: each needs more, one big gain can pass several', () => {
   for (let l = 1; l < 60; l++) assert.ok(needXp(l + 1) > needXp(l)); const w = make([]); w.gain(needXp(1) + needXp(2) + 3); assert.equal(w.level, 3); near(w.xp, 3);

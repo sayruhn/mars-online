@@ -7,48 +7,49 @@ export const KEYS = {
 export const LABEL = { KeyH: 'H', KeyJ: 'J', KeyK: 'K', KeyL: 'L', KeyY: 'Y', KeyU: 'U', KeyI: 'I', KeyO: 'O', KeyN: 'N', KeyM: 'M', Comma: ',', Period: '.' };
 
 // fx: how it looks and lands. mp = mana, cd = seconds, act = body movement.
+// pow = damage, 1 is the hero's plain power. push = knock back. pierce: the shot goes through everything. splash: it bursts with this radius.
 export const CLASSES = [
   {
     id: 'ironvow', name: 'ไอรอนวาว', en: 'Ironvow', role: 'นักดาบ', stat: 'พลังกาย', col: '#ff3a1c', col2: '#ffb24a', icon: 'swords', speed: 5.6,
     about: 'อัศวินเกราะมังกรแดง ถือดาบคริสตัลเพลิงสองมือ เปิดทางกลางวงศัตรูแล้วกวาดทิ้งทั้งฝูง',
     look: 'หมวกเขาอสูร เกราะแดงดำขลิบทอง ปีกลาวา', bars: { 'รับดาเมจ': 92, 'ประชิด': 96, 'ความเร็ว': 48, 'เวท': 25 },
     skills: [
-      { n: 'ผ่าลาวา', act: 'smash', fx: 'slam', r: 3.4, mp: 4, cd: .7, icon: 'slam', d: 'ฟันดาบคู่ลงพื้น ลาวาแตกรอบจุดที่ฟัน' },
-      { n: 'กวาดเพลิง', act: 'sweep', fx: 'slash', r: 3.8, mp: 6, cd: .8, icon: 'slash', d: 'หมุนตัวกวาดดาบคู่รอบตัว' },
-      { n: 'เขี้ยวแผ่นดิน', act: 'smash', fx: 'spikes', r: 10, mp: 10, cd: 2, icon: 'spikes', d: 'หินแหลมผุดเป็นแนวยาว' },
-      { n: 'มังกรระเบิด', act: 'cast', fx: 'nova', r: 6.5, mp: 18, cd: 5, icon: 'nova', d: 'ระเบิดไฟรอบตัว' },
-      { n: 'พุ่งแทง', act: 'charge', fx: 'dash', r: 7, mp: 6, cd: 2, icon: 'dash', d: 'พุ่งทะลุแถวศัตรู' },
+      { n: 'ผ่าลาวา', act: 'smash', fx: 'slam', r: 3.4, mp: 4, cd: .7, pow: 1.25, push: 4, icon: 'slam', d: 'ฟันดาบคู่ลงพื้น ลาวาแตกรอบจุดที่ฟัน' },
+      { n: 'กวาดเพลิง', act: 'sweep', fx: 'slash', r: 3.8, mp: 6, cd: .8, pow: 1.05, push: 5, icon: 'slash', d: 'หมุนตัวกวาดดาบคู่รอบตัว' },
+      { n: 'เขี้ยวแผ่นดิน', act: 'smash', fx: 'spikes', r: 10, mp: 10, cd: 2, pow: 1.3, icon: 'spikes', d: 'หินแหลมผุดเป็นแนวยาว' },
+      { n: 'มังกรระเบิด', act: 'cast', fx: 'nova', r: 6.5, mp: 18, cd: 5, pow: 2.6, push: 9, icon: 'nova', d: 'ระเบิดไฟรอบตัว' },
+      { n: 'พุ่งแทง', act: 'charge', fx: 'dash', r: 7, mp: 6, cd: 2, pow: 1.3, push: 5, icon: 'dash', d: 'พุ่งทะลุแถวศัตรู' },
       { n: 'เลือดมังกร', act: 'cast', fx: 'aura', r: 6, mp: 12, cd: 9, icon: 'aura', d: 'ออร่าเพลิงคลุมตัว 6 วินาที' },
-      { n: 'อุกกาบาตเพลิง', act: 'cast', fx: 'meteor', r: 5, mp: 24, cd: 8, icon: 'meteor', d: 'หินไฟตกใส่กลางฝูง' },
-      { n: 'เสียงคำราม', act: 'cast', fx: 'pull', r: 7, mp: 10, cd: 6, icon: 'pull', d: 'ดูดศัตรูเข้าหาตัวแล้วระเบิด' }],
+      { n: 'อุกกาบาตเพลิง', act: 'cast', fx: 'meteor', r: 5, mp: 24, cd: 8, pow: 4.6, push: 8, icon: 'meteor', d: 'หินไฟตกใส่กลางฝูง' },
+      { n: 'เสียงคำราม', act: 'cast', fx: 'pull', r: 7, mp: 10, cd: 6, pow: 1.9, icon: 'pull', d: 'ดูดศัตรูเข้าหาตัวแล้วระเบิด' }],
   },
   {
     id: 'moonseer', name: 'มูนเซียร์', en: 'Moonseer', role: 'นักเวท', stat: 'ปัญญา', col: '#3f9bff', col2: '#b8f0ff', icon: 'moon', speed: 5.4,
     about: 'จอมเวทเกราะน้ำเงินทอง ถือคทาผลึกน้ำแข็ง เรียกดวงจันทร์และดาวตกลงมาถล่มทั้งลาน',
     look: 'หมวกเขาจันทร์เสี้ยว ชุดศึกปักทอง ปีกผลึกน้ำแข็ง', bars: { 'รับดาเมจ': 38, 'ประชิด': 20, 'ความเร็ว': 50, 'เวท': 98 },
     skills: [
-      { n: 'เศษดาว', act: 'point', fx: 'bolt', num: 1, r: 14, mp: 3, cd: .45, icon: 'bolt', d: 'ยิงเศษดาวไปข้างหน้า' },
-      { n: 'พัดน้ำแข็ง', act: 'point', fx: 'bolt', num: 5, r: 10, mp: 9, cd: 1.2, icon: 'fan', d: 'ยิงผลึกน้ำแข็ง 5 แฉก' },
-      { n: 'หลุมจันทร์', act: 'cast', fx: 'pull', r: 6, far: 6, mp: 14, cd: 4, icon: 'pull', d: 'แรงดึงดูดรวบศัตรูแล้วระเบิด' },
-      { n: 'จันทร์ถล่ม', act: 'cast', fx: 'meteor', r: 5.5, mp: 22, cd: 6, icon: 'meteor', d: 'ดวงจันทร์ตกใส่กลางฝูง' },
-      { n: 'ก้าวเงา', act: 'charge', fx: 'blink', r: 7, mp: 8, cd: 2, icon: 'dash', d: 'หายตัวไปข้างหน้า' },
+      { n: 'เศษดาว', act: 'point', fx: 'bolt', num: 1, r: 14, mp: 3, cd: .45, pow: 1.15, splash: 2.1, icon: 'bolt', d: 'ยิงเศษดาวไปข้างหน้า' },
+      { n: 'พัดน้ำแข็ง', act: 'point', fx: 'bolt', num: 5, r: 10, mp: 9, cd: 1.2, pow: 1, splash: 1.5, icon: 'fan', d: 'ยิงผลึกน้ำแข็ง 5 แฉก' },
+      { n: 'หลุมจันทร์', act: 'cast', fx: 'pull', r: 6, far: 6, mp: 14, cd: 4, pow: 2.2, icon: 'pull', d: 'แรงดึงดูดรวบศัตรูแล้วระเบิด' },
+      { n: 'จันทร์ถล่ม', act: 'cast', fx: 'meteor', r: 5.5, mp: 22, cd: 6, pow: 4.8, push: 8, icon: 'meteor', d: 'ดวงจันทร์ตกใส่กลางฝูง' },
+      { n: 'ก้าวเงา', act: 'charge', fx: 'blink', r: 7, mp: 8, cd: 2, pow: 1.2, push: 4, icon: 'dash', d: 'หายตัวไปข้างหน้า' },
       { n: 'ม่านจันทรา', act: 'cast', fx: 'aura', r: 6, mp: 14, cd: 9, icon: 'aura', d: 'ม่านเวทคุ้มกัน 6 วินาที' },
-      { n: 'ฝนดาวตก', act: 'cast', fx: 'rain', num: 12, r: 6, mp: 28, cd: 8, icon: 'rain', d: 'ดาวตกทั้งบริเวณ' },
-      { n: 'ลำแสงคราส', act: 'point', fx: 'beam', r: 13, mp: 16, cd: 4, icon: 'beam', d: 'ลำแสงทะลุทั้งแถว' }],
+      { n: 'ฝนดาวตก', act: 'cast', fx: 'rain', num: 12, r: 6, mp: 28, cd: 8, pow: 1.5, icon: 'rain', d: 'ดาวตกทั้งบริเวณ' },
+      { n: 'ลำแสงคราส', act: 'point', fx: 'beam', r: 13, mp: 16, cd: 4, pow: 3.2, push: 5, icon: 'beam', d: 'ลำแสงทะลุทั้งแถว' }],
   },
   {
     id: 'zephyr', name: 'เซเฟียร์', en: 'Zephyr', role: 'นักธนู', stat: 'ความไว', col: '#35d873', col2: '#f2ffb0', icon: 'bow', speed: 6.4,
     about: 'พรานเอลฟ์แห่งสวนลอยฟ้า คันธนูทองยิงศรลมได้ทีละฝูง เร็วที่สุดใน 3 อาชีพ',
     look: 'มงกุฎปีกนก เกราะใบไม้เขียวงาช้าง ปีกขนนกแสง', bars: { 'รับดาเมจ': 45, 'ประชิด': 40, 'ความเร็ว': 98, 'เวท': 60 },
     skills: [
-      { n: 'ศรลม', act: 'shoot', fx: 'bolt', num: 1, r: 15, mp: 3, cd: .5, icon: 'bolt', d: 'ยิงศรลมตรงหน้า' },
-      { n: 'ศรพัด', act: 'shoot', fx: 'bolt', num: 7, r: 11, mp: 8, cd: 1, icon: 'fan', d: 'ยิงทีเดียว 7 ดอก' },
-      { n: 'พายุใบไม้', act: 'cast', fx: 'tornado', r: 11, mp: 12, cd: 4, icon: 'tornado', d: 'ลมหมุนเคลื่อนไปข้างหน้า' },
-      { n: 'ศรรอบทิศ', act: 'spin', fx: 'bolt', num: 16, ring: true, r: 9, mp: 18, cd: 5, icon: 'nova', d: 'ศรพุ่งรอบตัว 16 ดอก' },
-      { n: 'ก้าวสายลม', act: 'charge', fx: 'dash', r: 8, mp: 4, cd: 1.2, icon: 'dash', d: 'พุ่งผ่านศัตรู' },
+      { n: 'ศรลม', act: 'shoot', fx: 'bolt', num: 1, r: 15, mp: 3, cd: .5, pow: 1.2, pierce: true, icon: 'bolt', d: 'ยิงศรลมตรงหน้า' },
+      { n: 'ศรพัด', act: 'shoot', fx: 'bolt', num: 7, r: 11, mp: 8, cd: 1, pow: .95, pierce: true, icon: 'fan', d: 'ยิงทีเดียว 7 ดอก' },
+      { n: 'พายุใบไม้', act: 'cast', fx: 'tornado', r: 11, mp: 12, cd: 4, pow: 1.05, icon: 'tornado', d: 'ลมหมุนเคลื่อนไปข้างหน้า' },
+      { n: 'ศรรอบทิศ', act: 'spin', fx: 'bolt', num: 16, ring: true, r: 9, mp: 18, cd: 5, pow: 1.35, pierce: true, icon: 'nova', d: 'ศรพุ่งรอบตัว 16 ดอก' },
+      { n: 'ก้าวสายลม', act: 'charge', fx: 'dash', r: 8, mp: 4, cd: 1.2, pow: 1.1, push: 4, icon: 'dash', d: 'พุ่งผ่านศัตรู' },
       { n: 'พรแห่งลม', act: 'cast', fx: 'aura', r: 6, mp: 10, cd: 9, icon: 'aura', d: 'ไวขึ้น 6 วินาที' },
-      { n: 'ฝนธนู', act: 'rise', fx: 'rain', num: 16, r: 5.5, mp: 24, cd: 7, icon: 'rain', d: 'ศรแสงตกจากฟ้าเต็มลาน' },
-      { n: 'ป่าหนาม', act: 'cast', fx: 'spikes', ring: true, r: 4.5, mp: 10, cd: 4, icon: 'spikes', d: 'หนามผุดล้อมตัว' }],
+      { n: 'ฝนธนู', act: 'rise', fx: 'rain', num: 16, r: 5.5, mp: 24, cd: 7, pow: 1.35, icon: 'rain', d: 'ศรแสงตกจากฟ้าเต็มลาน' },
+      { n: 'ป่าหนาม', act: 'cast', fx: 'spikes', ring: true, r: 4.5, mp: 10, cd: 4, pow: 2, push: 5, icon: 'spikes', d: 'หนามผุดล้อมตัว' }],
   }];
 export const ITEMS = [
   { n: 'น้ำบ่ออาร์เซีย', d: 'ฟื้นชีวิต', kind: 'hp', cd: 4 }, { n: 'ยาดวงจันทร์', d: 'ฟื้นมานา', kind: 'mp', cd: 4 },
