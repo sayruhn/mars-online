@@ -1,10 +1,10 @@
 // Everything the player reads or that can be tuned: keys, classes, skills, people, places.
 export const KEYS = {
   move: { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] },
-  skill: ['KeyH', 'KeyJ', 'KeyK', 'KeyL', 'KeyY', 'KeyU', 'KeyI', 'KeyO'],
+  skill: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'],
   item: ['KeyN', 'KeyM', 'Comma', 'Period'],
 };
-export const LABEL = { KeyH: 'H', KeyJ: 'J', KeyK: 'K', KeyL: 'L', KeyY: 'Y', KeyU: 'U', KeyI: 'I', KeyO: 'O', KeyN: 'N', KeyM: 'M', Comma: ',', Period: '.' };
+export const LABEL = { Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Digit5: '5', Digit6: '6', Digit7: '7', Digit8: '8', Digit9: '9', Digit0: '0', KeyN: 'N', KeyM: 'M', Comma: ',', Period: '.' };
 
 // fx: how it looks and lands. mp = mana, cd = seconds, act = body movement.
 // pow = damage, 1 is the hero's plain power. push = knock back. pierce: the shot goes through everything. splash: it bursts with this radius.
