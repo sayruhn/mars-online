@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Others, serverUrl, probeUrl } from '../js/net.js';
+import { Others, serverUrl, probeUrl, roster } from '../js/net.js';
 
 test('the server address: the page\'s own host by default, ?server= to point elsewhere, off to play alone', () => {
   const at = (href) => serverUrl(new URL(href));
@@ -15,4 +15,17 @@ test('the others: appear from a snapshot, slide to where the server put them, an
   O.follow(.1); assert.ok(b.x > 4 && b.x < 8); assert.ok(b.vx > 0, 'the speed drives the running animation'); O.follow(2); assert.ok(Math.abs(b.x - 8) < .02);
   O.absorb([], 'town'); assert.equal(O.list().length, 0); assert.deepEqual(O.gone.splice(0).map(p => p.id), ['g2'], 'the leaver is handed back once so its figure can be reused');
   O.absorb([{ id: 'g3', name: '', cls: 'nothing', x: 'a' }], 'field'); const c = O.get('g3'); assert.equal(c.cls, 'ironvow'); assert.equal(c.x, 0); assert.equal(c.name, 'นักล่า');
+});
+
+test('the roster: me first, then everyone on my map by level, then the other maps and the town with their counts', () => {
+  const names = { rust: 'ทุ่ง', frost: 'ธาร', star: 'เหว' }, counts = { rust: 3, frost: 2, star: 0 };
+  const me = { name: 'Ann', cls: 'ironvow', job: 1, level: 51, map: 'rust', alive: true };
+  const others = [{ name: 'Bob', cls: 'zephyr', job: 0, level: 12, alive: true, map: 'rust' }, { name: 'Cy', cls: 'moonseer', job: 1, level: 60, alive: false, map: 'rust' }];
+  const r = roster(me, others, counts, names, 7);
+  assert.deepEqual(r.here.map(p => p.name), ['Ann', 'Cy', 'Bob']);
+  assert.equal(r.here[0].me, true); assert.equal(r.here[1].me, false); assert.equal(r.here[0].role, 'อัศวินมังกร'); assert.equal(r.here[2].role, 'นักธนู'); assert.equal(r.here[1].alive, false); assert.equal(r.here[2].level, 12);
+  assert.deepEqual(r.away, [{ id: 'frost', n: 'ธาร', count: 2 }, { id: 'town', n: 'เมือง', count: 2 }], 'other maps with people, then the town (7 online, 5 on the fields)');
+  const t = roster({ ...me, map: 'town' }, [], counts, names, 7);
+  assert.equal(t.here.length, 1); assert.deepEqual(t.away.map(a => [a.id, a.count]), [['rust', 3], ['frost', 2]]);
+  const alone = roster(me, [], {}, names, 1); assert.equal(alone.here.length, 1); assert.deepEqual(alone.away, []);
 });
