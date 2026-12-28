@@ -46,6 +46,14 @@ export function aim(x, z, yaw, targets, range) {
   return best;
 }
 
+// Mouse aim: the ground point under the cursor, held within range, and the way to face it. A cursor on the hero keeps the old facing.
+export function pointAim(x, z, cx, cz, range, yaw0 = 0) {
+  const dx = cx - x, dz = cz - z, d = Math.hypot(dx, dz); if (d < .3) return { x, z, yaw: yaw0, d };
+  const k = Math.min(1, range / d); return { x: x + dx * k, z: z + dz * k, yaw: Math.atan2(dx, dz), d: d * k };
+}
+// How a skill uses the cursor: placed on the ground there, aimed toward it, or cast around the hero.
+export const aimKind = s => ['meteor', 'rain'].includes(s.fx) || s.far ? 'place' : s.ring || ['nova', 'aura', 'pull'].includes(s.fx) ? 'self' : 'dir';
+
 // Which skill to fire now: a fresh press is remembered for a moment, a held key keeps firing.
 export class Presses {
   constructor(keep = .45) { this.keep = keep; this.held = []; this.q = null; this.t = 0; }
@@ -59,7 +67,7 @@ export class Presses {
 
 // Mana, waiting times and potions for one hero.
 export class Slots {
-  constructor(cls, items) { this.cls = cls; this.items = items; this.hp = 100; this.mp = 100; this.s = new Array(8).fill(0); this.i = new Array(4).fill(0); this.haste = 0; this.guard = 0; }
+  constructor(cls, items) { this.cls = cls; this.items = items; this.hp = 100; this.mp = 100; this.s = new Array(10).fill(0); this.i = new Array(4).fill(0); this.haste = 0; this.guard = 0; }
   tick(dt) { this.mp = Math.min(100, this.mp + dt * 6); if (this.hp > 0) this.hp = Math.min(100, this.hp + dt); this.guard = Math.max(0, this.guard - dt); this.haste = Math.max(0, this.haste - dt); this.s = this.s.map(v => Math.max(0, v - dt)); this.i = this.i.map(v => Math.max(0, v - dt)); }
   skill(n) { const k = this.cls.skills[n]; if (!k) return 'none'; if (this.s[n] > 0) return 'wait'; if (this.mp < k.mp) return 'mana'; this.mp -= k.mp; this.s[n] = k.cd; return 'ok'; }
   item(n) { const k = this.items[n]; if (!k) return 'none'; if (this.i[n] > 0) return 'wait'; this.i[n] = k.cd; if (k.kind === 'hp') this.hp = Math.min(100, this.hp + 50); if (k.kind === 'mp') this.mp = Math.min(100, this.mp + 60); if (k.kind === 'haste') this.haste = 6; return 'ok'; }

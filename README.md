@@ -8,8 +8,9 @@ Run: `npm start`, then open http://127.0.0.1:5190. Tests: `npm test`. No build s
 |---|---|---|
 | Left | W A S D | walk |
 | Left | Space, Shift, F, Q / E | roll, dash skill of the class, talk, turn the camera |
-| Right | H J K L | main skills (hold to repeat) |
-| Right | Y U I O | extra skills |
+| Right | 1 2 3 4 5 | main skills (hold to repeat) |
+| Right | 6 7 8 9 0 | extra skills (9 and 0 are empty for now) |
+| Mouse | move, drag, wheel | aim: a skill lands where the mouse points (a ring on the ground shows where), bolts and dashes go toward it; drag turns the camera, wheel zooms. Without a mouse the game aims at the nearest pack |
 | Right | N M , . | life, mana, speed, return to town |
 | Either | C, T | look at heroes, tour the town |
 | Either | G, B | out to the hunting field and back, the bag |
@@ -33,7 +34,7 @@ Run: `npm start`, then open http://127.0.0.1:5190. Tests: `npm test`. No build s
 
 Credits (all CC0): MakeHuman base body, skin, hair and weights; Quaternius Universal Animation Library; Poly Haven surface photos and studio light; sound pieces from OpenGameArt: "80 CC0 RPG SFX" by rubberduck and "magic spell sfx". Sources are kept in `art/src` on this computer only (not in git).
 
-Phase 2 (now): Rustbone Field for review. Walk through the north gate (or press G): about 600 monsters in 24 packs, five kinds, a boss on a throne who calls his guard at 60 and 30 percent of his life and quakes the court, rifts every 110 kills, levels, gear in four slots, saved in the browser, sky lightning with late thunder, layered sound from recorded pieces and code, Shift for the class's dash. Not made yet: more maps, a power tree, trading, online play.
+Phase 2 (now): Rustbone Field for review. Walk through the north gate (or press G): about 600 monsters in 24 packs, five kinds, a boss on a throne who calls his guard at 60 and 30 percent of his life and quakes the court, rifts every 110 kills, levels, gear in four slots, saved in the browser, sky lightning with late thunder, layered sound from recorded pieces and code, Shift for the class's dash, skills on the number row aimed with the mouse. Not made yet: more maps, a power tree, trading, online play.
 
 Play it: https://sayruhn.github.io/mars-online/ (GitHub Pages, served from the `pages` branch of github.com/sayruhn/mars-online, which holds only the game files). Deploy the current commit with `./deploy.sh` (pushes as the sayruhn account).
 
