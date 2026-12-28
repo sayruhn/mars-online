@@ -177,3 +177,10 @@ test('a map with a base level: its monsters are as strong and as rewarding as th
   const [w, m] = one('husk', 0, 1.4, { harm: 1.5 }), h = { x: 0, z: 0, alive: true }; let ev = []; for (let i = 0; i < 600 && !ev.some(e => e.type === 'bite'); i++) ev.push(...w.tick(1 / 60, h)); const bite = ev.find(e => e.type === 'bite'); assert.ok(bite, 'bitten'); near(bite.dmg, KINDS.husk.dmg * 1.5); void m;
   const loot = []; for (let i = 0; i < 300; i++) loot.push(...rollLoot('brute', { level: a.lv(), rnd: a.rnd })); assert.ok(loot.some(d => d.kind === 'gear' && d.pow > 40), 'gear found there is of that level');
 });
+
+test('loot names come from the map: a war made with its own name table drops gear named from it, rank by rank', () => {
+  const T = { weapon: ['w0', 'w1', 'w2', 'w3'], armor: ['a0', 'a1', 'a2', 'a3'], wing: ['f0', 'f1', 'f2', 'f3'], ring: ['r0', 'r1', 'r2', 'r3'] }, R = rng(5);
+  for (let i = 0; i < 30; i++) for (const d of rollLoot('boss', { level: 9, rnd: R, names: T })) if (d.kind === 'gear') assert.equal(d.n, T[d.slot][d.rank]);
+  const w = make([camp({ mix: { boss: 1 } })], { names: T }); w.spawn('boss', 0, 0); w.hit(0, 0, 30, 1e9); const g = w.drops.filter(o => o.d.kind === 'gear'); assert.ok(g.length >= 3); for (const o of g) assert.equal(o.d.n, T[o.d.slot][o.d.rank]);
+  const v = make([], {}); v.spawn('boss', 0, 0); v.hit(0, 0, 30, 1e9); assert.ok(v.drops.some(o => o.d.kind === 'gear' && !Object.values(T).flat().includes(o.d.n)), 'without a table the old names stay');
+});
