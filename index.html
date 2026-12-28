@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Mars Online: ตัวละครและเมือง</title>
+<meta name="claude:search" content="Playable 3D review build of Mars Online, an original dark fantasy action RPG set on an ancient red planet. Look at three heroes up close, change their refining glow, then walk round the fortress town of Arsia Hold with WASD and try 24 skills with H J K L and Y U I O. Isometric hack and slash, two-handed keyboard play, touch controls on phones, Thai text.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Trirong:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body class="loading">
+<canvas id="view" tabindex="0" aria-label="ฉากเกม"></canvas>
+<div id="tags" aria-hidden="true"></div>
+<div id="load"><h1>Mars Online</h1><p id="loadText">กำลังปั้นเมือง</p><div class="track"><i id="loadBar"></i></div></div>
+
+<section id="heroes" class="ui">
+  <header><h1>Mars Online</h1><p>เฟส 1: ตัวละครและเมืองให้รีวิว</p></header>
+  <nav id="pick" aria-label="เลือกตัวละคร"></nav>
+  <article id="card"></article>
+  <div id="tiers" role="group" aria-label="ระดับตีบวก"></div>
+  <button id="go" class="main">เข้าเมือง <kbd>Enter</kbd></button>
+  <p class="hint keys"><kbd>A</kbd><kbd>D</kbd> เปลี่ยนตัว <kbd>W</kbd><kbd>S</kbd> ตีบวก <kbd>Q</kbd><kbd>E</kbd> หมุน <kbd>H</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> <kbd>Y</kbd><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd> ลองสกิล</p>
+</section>
+
+<section id="hud" class="ui">
+  <div id="where"><b id="placeName">ป้อมอาร์เซีย</b><span id="placeInfo"></span></div>
+  <div id="menu"><button id="bHero">ตัวละคร <kbd>C</kbd></button><button id="bTour">ชมเมือง <kbd>T</kbd></button></div>
+  <canvas id="map" width="300" height="300" aria-label="แผนที่เมือง"></canvas>
+  <div id="orbs"><canvas id="orbs2d" width="360" height="190"></canvas><div class="v"><span id="hpT">100</span><span id="mpT">100</span></div></div>
+  <div id="deck"></div>
+  <p id="moveHint" class="hint keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> เดิน <kbd>Space</kbd> กลิ้ง <kbd>F</kbd> คุย <kbd>Q</kbd><kbd>E</kbd> หมุนกล้อง</p>
+  <div id="stick" aria-hidden="true"><i></i></div>
+  <button id="bRoll" class="touch">กลิ้ง</button><button id="bTalk" class="touch">คุย</button>
+</section>
+
+<section id="tour" class="ui"><div><b id="tourNo"></b><h2 id="tourName"></h2><p id="tourText"></p></div><nav><button id="tPrev">ก่อนหน้า</button><button id="tNext">ถัดไป</button><button id="tEnd" class="main">ลงไปเดิน</button></nav></section>
+<div id="talk" class="ui" role="status"><b></b><span></span><p></p></div>
+<div id="note" role="status"></div>
+<script>addEventListener('error', e => { if (e.target.tagName === 'SCRIPT' || e.message) { const t = document.getElementById('loadText'); if (document.body.classList.contains('loading')) t.textContent = 'โหลดเกมไม่สำเร็จ ลองรีเฟรชหน้านี้อีกครั้ง'; } }, true);</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

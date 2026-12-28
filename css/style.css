@@ -1,0 +1,58 @@
+:root{color-scheme:dark;--ink:#f3e8dc;--dim:#c4ae9d;--rock:#1c1213;--rock2:#2b1b1a;--edge:#6d4636;--cop:#d08a55;--ice:#8fd4ff;--cls:#ff7a2c}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#120b0c;color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
+h1,h2,#placeName,.nm{font-family:Trirong,"IBM Plex Sans Thai",serif;font-weight:600;line-height:1.15;margin:0}
+p{margin:0}button{font:inherit;color:var(--ink);background:var(--rock2);border:1px solid var(--edge);border-radius:3px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--cop)}button:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+.main{background:#8e3518;border-color:#e08a52;font-weight:600}.main:hover{background:#a8431f}
+kbd{font:600 13px/1 "IBM Plex Sans Thai",sans-serif;display:inline-block;min-width:22px;padding:4px 6px;margin:0 2px;text-align:center;background:#120b0ccc;border:1px solid var(--edge);border-bottom-width:3px;border-radius:4px;color:var(--ink)}
+.ui{position:fixed;inset:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}.ui button,.ui nav>*{pointer-events:auto}
+.m-heroes #heroes,.m-town #hud,.m-tour #tour{opacity:1;visibility:visible}
+.hint{font-size:14px;color:var(--dim);text-shadow:0 1px 3px #000}
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;background:#1a0f0e;transition:opacity .7s,visibility .7s;z-index:20}#load h1{font-size:44px}body:not(.loading) #load{opacity:0;visibility:hidden}
+.track{width:260px;height:6px;background:#3a2420;border-radius:3px;overflow:hidden}.track i{display:block;height:100%;width:4%;background:var(--cop);transition:width .3s}
+
+/* hero review */
+#heroes header{position:absolute;left:36px;top:28px}#heroes header h1{font-size:40px}#heroes header p{text-shadow:0 1px 4px #000}
+#pick{position:absolute;left:36px;top:50%;transform:translateY(-50%);display:grid;gap:10px;width:216px}
+#pick button{display:grid;grid-template-columns:40px 1fr;gap:2px 12px;align-items:center;text-align:left;padding:10px 12px;background:#1c1213d9}#pick button i{grid-row:span 2;font:600 24px/40px Trirong,serif;text-align:center;border-radius:50%;background:var(--c);color:#160c0b}#pick button .nm{font-size:19px}#pick button small{font-size:14px;color:var(--dim)}#pick button[aria-pressed=true]{border-color:var(--c);background:#33201ce6}
+#card{position:absolute;right:36px;top:50%;transform:translateY(-50%);width:330px;padding:20px 22px;background:#1c1213e0;border:1px solid var(--edge);border-radius:4px}#card h2{font-size:32px}#card .role{color:var(--cls);font-weight:600;margin:2px 0 10px}#card p{font-size:15px}#card .look{color:var(--dim);margin-top:8px}
+#card dl{display:grid;grid-template-columns:84px 1fr;gap:7px 10px;margin:16px 0 0;align-items:center;font-size:14px}#card dd{margin:0;height:8px;background:#3a2622;border-radius:4px;overflow:hidden}#card dd i{display:block;height:100%;background:var(--cls)}
+#card ul{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#card li button{width:100%;padding:5px 0;height:54px;display:grid;place-items:center;position:relative;color:var(--cls)}#card li svg{width:28px;height:28px}#card li b{position:absolute;left:5px;top:2px;font-size:13px;color:var(--ink)}#skillName{min-height:44px;margin-top:8px;font-size:14px!important;color:var(--dim)}
+#tiers{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;pointer-events:auto}#tiers span{color:var(--ink);text-shadow:0 1px 4px #000;font-size:15px;white-space:nowrap}#tiers button{min-width:58px;background:#1c1213d9}#tiers button[aria-pressed=true]{background:var(--cls);color:#160c0b;font-weight:600;border-color:transparent}
+#go{position:absolute;right:36px;bottom:28px;padding:10px 26px;font-size:18px}#heroes .hint{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);white-space:nowrap;background:#1c1213d9;color:var(--ink);padding:7px 12px;border-radius:4px}
+
+/* town */
+#where{position:absolute;left:28px;top:22px;text-shadow:0 2px 6px #000}#placeName{display:block;font-size:30px}#placeInfo{color:var(--dim)}
+#menu{position:absolute;right:192px;top:22px;display:flex;gap:8px}#menu button{background:#1c1213d9}
+#map{position:absolute;right:24px;top:20px;width:150px;height:150px;border-radius:50%;border:2px solid var(--edge);background:#1c1213b0}
+#orbs{position:absolute;left:28px;bottom:26px;width:180px}#orbs canvas{width:180px;height:95px;display:block}#orbs .v{display:grid;grid-template-columns:1fr 1fr;text-align:center;font-weight:600;font-size:15px;text-shadow:0 1px 3px #000;margin-top:2px}
+#moveHint{position:absolute;left:226px;bottom:26px;background:#1c1213b3;color:var(--ink);padding:6px 10px;border-radius:4px}
+#deck{position:absolute;right:28px;bottom:24px;display:grid;gap:7px}.row{display:flex;gap:7px}.row:nth-child(2){margin-left:18px}.row:nth-child(3){margin-left:46px}
+.slot{position:relative;width:64px;height:64px;min-height:0;padding:0;display:grid;place-items:center;background:#1c1213e6;color:var(--cls);overflow:hidden;touch-action:none}.slot svg{width:36px;height:36px}.slot b{position:absolute;left:5px;top:3px;font-size:14px;line-height:1.1;color:var(--ink);z-index:2}.slot i{position:absolute;inset:0;background:#0b0607c9;transform-origin:bottom;transform:scaleY(0)}.slot em{position:absolute;font-style:normal;font-weight:600;color:#fff;z-index:2;text-shadow:0 1px 3px #000}
+.slot.item{width:54px;height:54px;color:var(--ice)}.slot.item svg{width:28px;height:28px}.slot.on{border-color:#fff;background:#4a2a20}.slot.poor{color:#6d5a54}
+#tags>*{position:fixed;left:0;top:0;white-space:nowrap;pointer-events:none;text-shadow:0 1px 3px #000,0 0 6px #000;will-change:transform}
+.person{text-align:center;font-size:14px;line-height:1.25;color:var(--dim)}.person b{display:block;color:var(--ink);font-size:15px}.person.near b::after{content:"  F คุย";color:var(--ice)}
+.dmg{font:700 24px/1 Trirong,serif;color:#fff}.dmg.big{font-size:34px;color:#ffd27a}.pin{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--ink);color:#2b1512;font:700 18px/1 Trirong,serif;text-shadow:none!important}
+#stick,.touch{display:none}
+#talk{inset:auto;left:50%;bottom:150px;transform:translateX(-50%);width:min(560px,calc(100vw - 32px));padding:16px 20px;background:#1c1213f0;border:1px solid var(--cop);border-radius:4px;transition:none}#talk.show{opacity:1;visibility:visible}#talk b{font:600 20px Trirong,serif;margin-right:10px}#talk span{color:var(--cop)}
+#note{position:fixed;left:50%;top:22%;transform:translateX(-50%);font-weight:600;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .25s;pointer-events:none}#note.show{opacity:1}
+#tour>div{position:absolute;left:36px;bottom:36px;max-width:440px;text-shadow:0 2px 8px #000}#tourNo{font:600 22px Trirong,serif;color:var(--ice)}#tour h2{font-size:42px}#tour p{font-size:17px}#tour nav{position:absolute;right:36px;bottom:36px;display:flex;gap:8px}
+
+@media(max-width:1100px){#card{width:290px;right:20px}#pick{left:20px;width:190px}#heroes header{left:20px}#go{right:20px}#heroes .hint{display:none}#tiers{bottom:30px}#moveHint{display:none}}
+@media(max-width:760px){
+#heroes header{left:16px;top:12px}#heroes header h1{font-size:26px}#heroes header p{font-size:14px}
+#pick{left:12px;right:12px;top:76px;transform:none;width:auto;grid-template-columns:repeat(3,1fr);gap:6px}#pick button{display:block;text-align:center;padding:7px 4px}#pick button i{display:none}#pick button .nm{font-size:16px;display:block}#pick button small{font-size:13px}
+#card{left:12px;right:12px;top:auto;bottom:76px;transform:none;width:auto;padding:12px 14px}#card h2,#card .look,#card dl{display:none}#card .role{margin:0 0 4px}#card p{font-size:14px}#card ul{grid-template-columns:repeat(8,1fr);gap:4px;margin-top:8px}#card li button{height:44px}#card li svg{width:22px;height:22px}#card li b{display:none}#skillName{min-height:22px;margin-top:6px}
+#tiers{left:12px;bottom:16px;transform:none;gap:5px}#tiers span{display:none}#tiers button{min-width:46px;padding:8px 6px}#go{right:12px;bottom:16px;padding:8px 14px;font-size:16px}
+#where{left:14px;top:10px}#placeName{font-size:21px}#placeInfo{font-size:13px;display:block;max-width:52vw}#map{width:92px;height:92px;right:10px;top:10px}#menu{right:10px;top:110px;flex-direction:column;gap:6px}
+#tour>div{left:16px;right:16px;bottom:84px}#tour h2{font-size:30px}#tour nav{left:16px;right:16px;bottom:18px}#tour nav button{flex:1;padding:8px 4px}}
+body.touchy .keys,body.touchy #menu kbd,body.touchy #go kbd{display:none}
+body.touchy #orbs{left:14px;bottom:auto;top:66px;width:112px}body.touchy #orbs canvas{width:112px;height:59px}body.touchy #orbs .v{font-size:13px}
+body.touchy #stick{display:block;position:absolute;left:22px;bottom:30px;width:128px;height:128px;border-radius:50%;background:#1c121399;border:2px solid var(--edge);pointer-events:auto;touch-action:none}#stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:var(--cop)}
+body.touchy .touch{display:block;position:absolute;left:164px;min-width:60px;background:#1c1213d9}body.touchy #bRoll{bottom:32px}body.touchy #bTalk{bottom:84px}
+body.touchy #deck{right:12px;bottom:18px;gap:5px}body.touchy .row{gap:5px}body.touchy .slot b{display:none}body.touchy .person.near b::after{content:""}
+@media(max-width:760px){body.touchy .slot{width:44px;height:44px}body.touchy .slot svg{width:26px;height:26px}body.touchy .slot.item{width:40px;height:40px}body.touchy .row{margin-left:0!important}body.touchy #stick{left:12px;bottom:22px;width:104px;height:104px}body.touchy .touch{left:12px;bottom:138px!important}body.touchy #bTalk{left:80px}#talk{bottom:210px}}
+@media(max-height:480px){#card{top:12px;transform:none;padding:10px 12px;width:270px}#card dl,#card .look{display:none}#pick button{padding:5px 8px}#pick{gap:5px;top:46%}#tiers{left:20px;bottom:14px;transform:none}#tiers span{display:none}#go{bottom:14px}body.touchy .slot{width:50px;height:50px}body.touchy .slot.item{width:42px;height:42px}#map{width:92px;height:92px}#menu{right:128px}}
+@media(prefers-reduced-motion:reduce){.ui,#load,#note{transition:none}}
