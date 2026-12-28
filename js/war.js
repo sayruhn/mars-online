@@ -47,7 +47,7 @@ const NOBODY = { x: 1e4, z: 1e4, alive: false };
 export class War {
   // shared: several heroes farm this field (the online game): kills, loot and levels then belong to the heroes, not to the field
   constructor({ camps = [], solids = [], edge = 400, rnd = Math.random, refill = 9, rift = 110, shared = false } = {}) {
-    Object.assign(this, { solids, edge, rnd, refill, riftNo: rift, shared }); this.lastBy = undefined; this.mobs = []; this.drops = []; this.out = []; this.kills = 0; this.riftAt = 0; this.level = 1; this.xp = 0; this.gold = 0; this.gear = {}; this.id = 0; this.time = 0; this.riftT = 0;
+    Object.assign(this, { solids, edge, rnd, refill, riftNo: rift, shared }); this.lastBy = undefined; this.ghost = false; this.byId = new Map(); this.byDrop = new Map(); this.mobs = []; this.drops = []; this.out = []; this.kills = 0; this.riftAt = 0; this.level = 1; this.xp = 0; this.gold = 0; this.gear = {}; this.id = 0; this.time = 0; this.riftT = 0;
     this.grid = new Grid(2.4); this.walls = new Grid(5); for (const s of solids) { const R = (s.r || Math.hypot(s.w, s.d) / 2) + 2; for (let x = s.x - R; x < s.x + R + 5; x += 5) for (let z = s.z - R; z < s.z + R + 5; z += 5) this.walls.put(s, x, z); }
     this.camps = camps.map(c => ({ ...c, n: Object.values(c.mix).reduce((a, b) => a + b, 0), left: 0, wait: 0 })); for (const c of this.camps) this.settle(c, null, 'idle');
   }
@@ -84,7 +84,7 @@ export class War {
       const dead = m.hp <= 0; if (dead) this.fall(m, by); else if (d > m.max * .12 && m.K.mass < 3 && m.st !== 'rise') { m.st = 'hurt'; m.t = 0; } got.push({ m, dmg: d, crit, dead }); }
     return got;
   }
-  fall(m, by) { m.st = 'die'; m.t = 0; this.kills++; this.lastBy = by; if (m.camp) m.camp.left--; this.out.push({ type: 'die', m }, { type: 'xp', xp: m.xp, who: by }); this.gain(m.xp); for (const d of rollLoot(m.kind, { level: this.level, rnd: this.rnd, chief: m.chief })) { const a = this.rnd() * 6.283, q = .3 + this.rnd() * (m.kind === 'boss' ? 2.6 : .9), [x, z] = this.block(m.x + Math.sin(a) * q, m.z + Math.cos(a) * q, .3); this.drop(d, x, z); } }
+  fall(m, by) { m.st = 'die'; m.t = 0; this.kills++; this.lastBy = by; if (m.camp) m.camp.left--; this.out.push({ type: 'die', m }, { type: 'xp', xp: m.xp, who: by }); this.gain(m.xp); if (this.ghost) return; for (const d of rollLoot(m.kind, { level: this.level, rnd: this.rnd, chief: m.chief })) { const a = this.rnd() * 6.283, q = .3 + this.rnd() * (m.kind === 'boss' ? 2.6 : .9), [x, z] = this.block(m.x + Math.sin(a) * q, m.z + Math.cos(a) * q, .3); this.drop(d, x, z); } }
   pull(x, z, r, dt) { for (const m of this.mobs) { if (m.hp <= 0) continue; const dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz); if (d > r + m.r || d < .5) continue; const s = Math.min(d, dt * 11 / Math.max(1, m.K.mass)); m.x += dx / d * s; m.z += dz / d * s; this.wakeUp(m); } }
   openRift(hero) { const n = 34 + Math.min(26, this.level * 2), big = this.level > 2 ? 2 : 1; this.riftAt = this.kills; for (let i = 0; i < n; i++) { const a = i / n * 6.283 * 3 + this.rnd() * .4, d = 5.5 + (i % 3) * 1.7 + this.rnd(), [x, z] = this.block(hero.x + Math.sin(a) * d, hero.z + Math.cos(a) * d, .5), k = i < big ? 'brute' : ['scuttler', 'scuttler', 'hound', 'husk'][i % 4]; const m = this.spawn(k, x, z, { chief: i === big, awake: true }); m.rift = true; m.t = -i / n * 1.4; } this.out.push({ type: 'rift', x: hero.x, z: hero.z, r: 9, who: hero.id }); }
 
@@ -129,7 +129,27 @@ export class War {
   // Saved text can be old or broken: take only what makes sense, then fill the camps again for this level.
   load(o) { if (!o || typeof o !== 'object') return; Object.assign(this, cleanSave(o)); this.riftAt = this.kills; this.reset(); }
   // everyone home and healed, as if the hero had just arrived
-  reset() { this.mobs = []; this.drops = []; this.out = []; this.riftAt = this.kills; for (const c of this.camps) { c.left = 0; this.settle(c, null, 'idle'); } }
-  take(o) { const d = o.d, e = { type: 'take', d, who: o.to }; if (!this.shared) { if (d.kind === 'gold') this.gold += d.n; if (d.kind === 'gear') { Object.assign(e, wear(this.gear, d)); this.gold += e.gold; } } this.out.push(e); }
+  reset() { this.mobs = []; this.drops = []; this.out = []; this.ghost = false; this.byId.clear(); this.byDrop.clear(); this.riftAt = this.kills; for (const c of this.camps) { c.left = 0; this.settle(c, null, 'idle'); } }
+  take(o) { this.out.push(this.shared ? { type: 'take', d: o.d, who: o.to } : { ...this.receive(o.d), who: o.to }); }
+  // what lands on this hero: gold to the purse, gear worn if it is better
+  receive(d) { const e = { type: 'take', d }; if (d.kind === 'gold') this.gold += d.n; if (d.kind === 'gear') { Object.assign(e, wear(this.gear, d)); this.gold += e.gold; } return e; }
+  // online: what the server credited to this hero, even though the field itself is shared
+  credit(xp) { const s = this.shared; this.shared = false; this.gain(xp); this.shared = s; }
+  // online: the field as the server sent it. Monsters and drops follow the rows: new ones are made, gone ones dropped, and the usual drawing code sees the usual mobs.
+  mirror(rows = [], drops = []) {
+    this.ghost = true; const seen = new Set();
+    for (const [id, kind, x, z, yaw, hp, max, st, awake, chief, size, t] of rows) {
+      if (!KINDS[kind]) continue; let m = this.byId.get(id); if (!m) { m = this.spawn(kind, x, z, { chief: !!chief, st, awake: !!awake }); m.id = id; m.size = size; m.t = t; this.byId.set(id, m); } else if (st !== m.st) { m.st = st; m.t = t; }
+      m.tx = x; m.tz = z; m.yaw = yaw; m.hp = hp; m.max = max; m.awake = !!awake; seen.add(id);
+    }
+    if (seen.size !== this.mobs.length || this.byId.size !== seen.size) { this.mobs = this.mobs.filter(m => seen.has(m.id)); for (const id of [...this.byId.keys()]) if (!seen.has(id)) this.byId.delete(id); }
+    const kept = new Set(); for (const [id, x, z, d, fly] of drops) { if (!d || typeof d !== 'object') continue; let o = this.byDrop.get(id); if (!o) { o = { id, d, x, z, t: 0, fly: 0 }; this.drops.push(o); this.byDrop.set(id, o); } o.tx = x; o.tz = z; o.fly = fly ? 1 : 0; kept.add(id); }
+    if (kept.size !== this.drops.length || this.byDrop.size !== kept.size) { this.drops = this.drops.filter(o => kept.has(o.id)); for (const id of [...this.byDrop.keys()]) if (!kept.has(id)) this.byDrop.delete(id); }
+  }
+  // online: between two snapshots everything slides toward where the server last put it
+  follow(dt) {
+    const k = 1 - Math.exp(-dt * 12); for (const m of this.mobs) { m.t += dt; m.hurt = Math.max(0, m.hurt - dt * 5); if (m.tx === undefined) continue; const ox = m.x, oz = m.z; m.x += (m.tx - m.x) * k; m.z += (m.tz - m.z) * k; m.sp = dt > 0 ? Math.hypot(m.x - ox, m.z - oz) / dt : 0; }
+    for (const o of this.drops) { o.t += dt; if (o.tx === undefined) continue; o.x += (o.tx - o.x) * k; o.z += (o.tz - o.z) * k; if (o.fly) o.fly += dt; }
+  }
   flush() { const o = this.out; this.out = []; return o; }
 }
