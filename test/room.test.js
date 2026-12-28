@@ -94,3 +94,24 @@ test('the server keeps a first-job player out of a map that needs the second job
   r.move('a', { map: 'field', x: 0, z: 0, yaw: 0, run: 0, alive: true }); r.tick(.05); assert.equal(r.players.get('a').map, 'field', 'an open map still takes her');
   r.move('a', { job: 1, map: 'tomb', x: 0, z: 0, yaw: 0, run: 0, alive: true }); r.tick(.05); assert.equal(r.players.get('a').map, 'tomb', 'once she has changed job the tomb opens');
 });
+
+test('the top-killers board: every kill the server itself saw, by name and class, per map and in all; reported kills do not count; it outlives a leave and a save and load', () => {
+  const r = new Room({ maps: { field: { camps: [] }, tomb: { camps: [] } }, rnd: rng(7) });
+  r.join('a', { name: 'Ann', cls: 'ironvow', level: 5 }); r.join('b', { name: 'Bob', cls: 'zephyr', job: 1, level: 51 });
+  assert.deepEqual(r.top(), { all: [], maps: { field: [], tomb: [] } }, 'empty at the start');
+  r.move('a', { map: 'field', x: 0, z: 0, yaw: 0, run: 0, alive: true, kills: 999 }); r.move('b', { map: 'field', x: 0, z: 0, yaw: 0, run: 0, alive: true }); r.tick(.05);
+  let k = 0; const kill = (id, W, n) => { for (let i = 0; i < n; i++) { const m = W.spawn('scuttler', 10 + (k++) * 6, 0, { st: 'idle' }); r.hit(id, { x: m.x, z: m.z, r: .5, dmg: 1e9 }); } r.tick(.05); };
+  kill('a', r.wars.field, 3); kill('b', r.wars.field, 1);
+  let t = r.top(); assert.deepEqual(t.all.map(p => [p.name, p.cls, p.job, p.kills]), [['Ann', 'ironvow', 0, 3], ['Bob', 'zephyr', 1, 1]], 'the kills the server saw, not the 999 Ann reported');
+  assert.deepEqual(t.maps.field.map(p => [p.name, p.kills]), [['Ann', 3], ['Bob', 1]]); assert.deepEqual(t.maps.tomb, []);
+  r.move('a', { map: 'tomb', x: 0, z: 0, yaw: 0, run: 0, alive: true }); r.tick(.05); kill('a', r.wars.tomb, 2);
+  t = r.top(); assert.deepEqual(t.all.map(p => [p.name, p.kills]), [['Ann', 5], ['Bob', 1]]); assert.deepEqual(t.maps.tomb.map(p => [p.name, p.kills]), [['Ann', 2]]); assert.deepEqual(t.maps.field.map(p => [p.name, p.kills]), [['Ann', 3], ['Bob', 1]]);
+  r.leave('a'); assert.equal(r.top().all[0].name, 'Ann', 'a player who left stays on the board');
+  const again = new Room({ maps: { field: { camps: [] }, tomb: { camps: [] } }, rnd: rng(7) }); again.load(JSON.parse(JSON.stringify(r.save()))); assert.deepEqual(again.top(), r.top(), 'the board survives a save and a load');
+  again.load({ junk: 1 }); again.load(null); assert.deepEqual(again.top(), r.top(), 'junk does not wipe it');
+  again.load({ board: { field: [{ name: '<x>', cls: 'ironvow', kills: 4 }, { name: 'Ok', cls: 'nope', kills: 4 }, { name: 'Zed', cls: 'moonseer', kills: -3 }, { name: 'Yu', cls: 'moonseer', job: 1, kills: 2.9 }] } });
+  assert.deepEqual(again.top().maps.field.map(p => [p.name, p.cls, p.job, p.kills]), [['Ann', 'ironvow', 0, 3], ['Yu', 'moonseer', 1, 2], ['Bob', 'zephyr', 1, 1]], 'a loaded row needs a clean name, a real class and a whole positive count');
+  r.join('c', { name: 'Ann', cls: 'zephyr' }); r.move('c', { map: 'field', x: 0, z: 0, yaw: 0, run: 0, alive: true }); r.tick(.05); kill('c', r.wars.field, 1);
+  assert.deepEqual(r.top().all.map(p => [p.name, p.cls, p.kills]), [['Ann', 'ironvow', 5], ['Bob', 'zephyr', 1], ['Ann', 'zephyr', 1]], 'the same name in another class is another row; a tie keeps the earlier hunter first');
+  assert.equal(r.top(2).all.length, 2, 'top(n) cuts the list'); assert.equal(r.top(2).maps.field.length, 2);
+});

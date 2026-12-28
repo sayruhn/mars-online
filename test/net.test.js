@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Others, serverUrl, probeUrl, roster } from '../js/net.js';
+import { Others, serverUrl, probeUrl, roster, board } from '../js/net.js';
+import { CLASSES } from '../js/data.js';
 
 test('the server address: the page\'s own host by default, ?server= to point elsewhere, off to play alone', () => {
   const at = (href) => serverUrl(new URL(href));
@@ -35,4 +36,13 @@ test('others carry their kills and the roster shows them', () => {
   assert.equal(O.get('g2').kills, 77); O.absorb([{ id: 'g2', name: 'Bob', cls: 'zephyr', job: 1, level: 51, kills: 'no', x: 0, z: 0, yaw: 0, run: 0, act: null, alive: true }], 'rust'); assert.equal(O.get('g2').kills, 77, 'nonsense keeps the old count');
   const r = roster({ name: 'Ann', cls: 'ironvow', job: 0, level: 3, map: 'rust', alive: true, kills: 9 }, O.list(), { rust: 2 }, {}, 2);
   assert.deepEqual(r.here.map(p => [p.name, p.kills]), [['Ann', 9], ['Bob', 77]]);
+});
+
+test('the board: the chosen list ranked with me marked; nothing without a server or for a map it does not know', () => {
+  const top = { all: [{ name: 'Bob', cls: 'zephyr', job: 1, kills: 40 }, { name: 'Ann', cls: 'ironvow', job: 0, kills: 9 }], maps: { rust: [{ name: 'Ann', cls: 'ironvow', job: 0, kills: 9 }], frost: [] } }, me = { name: 'Ann', cls: 'ironvow' };
+  const Z = CLASSES.find(c => c.id === 'zephyr'), I = CLASSES.find(c => c.id === 'ironvow');
+  assert.deepEqual(board(top, 'all', me).map(p => [p.rank, p.name, p.role, p.kills, p.me]), [[1, 'Bob', Z.job2.role, 40, false], [2, 'Ann', I.role, 9, true]]);
+  assert.deepEqual(board(top, 'rust', me).map(p => [p.rank, p.name, p.me]), [[1, 'Ann', true]]);
+  assert.deepEqual(board(top, 'frost', me), []); assert.deepEqual(board(top, 'nope', me), []); assert.deepEqual(board(null, 'all', me), []); assert.deepEqual(board({ all: 'x' }, 'all', me), []);
+  assert.deepEqual(board(top, 'all', { name: 'Ann', cls: 'zephyr' }).map(p => p.me), [false, false], 'the same name in another class is not me');
 });
