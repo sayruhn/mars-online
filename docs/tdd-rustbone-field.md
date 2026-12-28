@@ -28,6 +28,10 @@ Journeys: a pack sleeps until the hero is near, then wakes together; a monster w
 | RED, client | `b7990aa` mirrored field and the list of others | 3 fail |
 | GREEN, client | `14684dc` | 89 pass, 0 fail; breaks (no slide, ghost loot, gone list) 3 of 3 caught after the loot test was made to hit a boss |
 | Browser | two pages on `node server/index.js`: both heroes seen in town with names, same packs in the field, 30-skill fight on both sides, kills 42 / 55, experience and gear credited to the striker, chat both ways, nobody dropped | pictures `n2-town-a`, `n7-fight-a`, `n7-fight-b` |
+| RED, second map | `7a8eb8f` tests: `MAPS` lists two maps with their own land, base level and bite multiplier; a `War` with `base` spawns at that level and rolls loot at it, `harm` scales bites; a `Room` keeps one war per map, counts per map, ignores unknown maps; `/online` reports the counts | 4 fail |
+| GREEN, second map | `7387f0a` `makeLand` factory, `js/maps.js`, `War.base` and `harm`, rooms per map; `0ddc73d` the glacier drawn from its theme, map choice at the waystone, `cb4999f` load fix and softer bites | 92 pass, 0 fail |
+| Rule-break check | land camps not lightened, harm dropped, events sent to every map | 3 of 3 caught |
+| Browser | the menu at the waystone lists both maps with the count of players on each; the glacier loads (snow, ice spires, blue lamps, blue-tinted packs, the Ice Queen); two tabs on different maps, then both on the glacier: each sees the other, kills and experience credited, loot dropped | pictures `o1-menu-counts`, `f1-gate`, `f2-court`, `f3-shards`, `o2-fight-a`, `o3-fight-b` |
 
 Rule-break check: 19 deliberate breaks of `war.js` (bite range, push, xp, loot, rift count, dead bite) were each caught by at least one test after `bites the dead` was added.
 
