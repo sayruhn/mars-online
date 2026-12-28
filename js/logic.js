@@ -84,3 +84,11 @@ export class Slots {
   heal(n) { if (this.hp > 0) this.hp = Math.min(100, this.hp + n); }
   rise() { this.hp = this.mp = 100; }
 }
+
+// is this map open to this hero? A map may need the second job (need.job) or a level (need.level). The server asks the same question, so the client cannot talk its way in.
+export function openTo(map, hero = {}) {
+  const n = map && map.need; if (!n) return { ok: true };
+  if (n.job && (hero.job || 0) < n.job) return { ok: false, why: 'เฉพาะอาชีพ 2 ถึงระดับ 50 แล้วไปเปลี่ยนอาชีพกับไซลาที่แท่นกลุ่มดาวก่อน' };
+  if (n.level && (hero.level || 1) < n.level) return { ok: false, why: 'ต้องระดับ ' + n.level + ' ขึ้นไป' };
+  return { ok: true };
+}
