@@ -16,7 +16,7 @@ export const turn = ([x, z], yaw) => [x * Math.cos(yaw) + z * Math.sin(yaw), z *
 export function actionFor(code) {
   const s = KEYS.skill.indexOf(code); if (s >= 0) return { type: 'skill', slot: s };
   const i = KEYS.item.indexOf(code); if (i >= 0) return { type: 'item', slot: i };
-  return { Space: { type: 'roll' }, KeyF: { type: 'talk' }, KeyQ: { type: 'camera', by: 1 }, KeyE: { type: 'camera', by: -1 }, KeyC: { type: 'heroes' }, KeyT: { type: 'tour' }, KeyG: { type: 'field' }, KeyB: { type: 'bag' }, KeyK: { type: 'skills' }, ShiftLeft: { type: 'rush' }, ShiftRight: { type: 'rush' }, Enter: { type: 'enter' }, Escape: { type: 'close' } }[code] || null;
+  return { Space: { type: 'roll' }, KeyF: { type: 'talk' }, KeyQ: { type: 'camera', by: 1 }, KeyE: { type: 'camera', by: -1 }, KeyC: { type: 'heroes' }, KeyT: { type: 'tour' }, KeyG: { type: 'field' }, KeyB: { type: 'bag' }, KeyK: { type: 'skills' }, KeyP: { type: 'tree' }, ShiftLeft: { type: 'rush' }, ShiftRight: { type: 'rush' }, Enter: { type: 'enter' }, Escape: { type: 'close' } }[code] || null;
 }
 
 // Push a round body out of circles {x,z,r} and turned boxes {x,z,w,d,a}, and keep it inside the town.
@@ -71,9 +71,11 @@ export class Presses {
 
 // Mana, waiting times and potions for one hero.
 export class Slots {
-  constructor(cls, items) { this.cls = cls; this.items = items; this.hp = 100; this.mp = 100; this.s = new Array(10).fill(0); this.i = new Array(4).fill(0); this.haste = 0; this.guard = 0; }
-  tick(dt) { this.mp = Math.min(100, this.mp + dt * 6); if (this.hp > 0) this.hp = Math.min(100, this.hp + dt); this.guard = Math.max(0, this.guard - dt); this.haste = Math.max(0, this.haste - dt); this.s = this.s.map(v => Math.max(0, v - dt)); this.i = this.i.map(v => Math.max(0, v - dt)); }
-  skill(n) { const k = this.cls.skills[n]; if (!k) return 'none'; if (this.s[n] > 0) return 'wait'; if (this.mp < k.mp) return 'mana'; this.mp -= k.mp; this.s[n] = k.cd; return 'ok'; }
+  constructor(cls, items) { this.cls = cls; this.items = items; this.hp = 100; this.mp = 100; this.s = new Array(10).fill(0); this.i = new Array(4).fill(0); this.haste = 0; this.guard = 0; this.tune(); }
+  // what the power tree adds: life and mana per second, and how much of a skill's cost and cooldown is left
+  tune({ regen = 0, mana = 0, cost = 1, cd = 1 } = {}) { this.more = { regen, mana, cost, cd }; }
+  tick(dt) { this.mp = Math.min(100, this.mp + dt * (6 + this.more.mana)); if (this.hp > 0) this.hp = Math.min(100, this.hp + dt * (1 + this.more.regen)); this.guard = Math.max(0, this.guard - dt); this.haste = Math.max(0, this.haste - dt); this.s = this.s.map(v => Math.max(0, v - dt)); this.i = this.i.map(v => Math.max(0, v - dt)); }
+  skill(n) { const k = this.cls.skills[n]; if (!k) return 'none'; if (this.s[n] > 0) return 'wait'; const mp = k.mp * this.more.cost; if (this.mp < mp) return 'mana'; this.mp -= mp; this.s[n] = k.cd * this.more.cd; return 'ok'; }
   item(n) { const k = this.items[n]; if (!k) return 'none'; if (this.i[n] > 0) return 'wait'; this.i[n] = k.cd; if (k.kind === 'hp') this.hp = Math.min(100, this.hp + 50); if (k.kind === 'mp') this.mp = Math.min(100, this.mp + 60); if (k.kind === 'haste') this.haste = 6; return 'ok'; }
   // true when this blow brings the hero down
   hurt(d) { if (this.hp <= 0) return false; this.hp = Math.max(0, this.hp - d * (this.guard > 0 ? .5 : 1)); return this.hp === 0; }
