@@ -21,14 +21,14 @@ const HEAD = `attribute vec4 iA, iB, iC, bw; uniform highp sampler2D tAnim;
   vec3 mobTurn(vec3 v){ float c = cos(iA.w), s = sin(iA.w); return vec3(v.x * c + v.z * s, v.y, v.z * c - v.x * s); }`;
 const PLACE = 'transformed = mobTurn((mobM * vec4(transformed, 1.)).xyz * iB.x) + iA.xyz;';
 const MELT = `float mq = texture2D(tVein, vM.xy * .9 + vM.z * .37 + vI.w).z * .8 + .12; if (mq < vI.z * 1.05) discard;`;
-function mobMat(tex, env, tint) {
+function mobMat(tex, env, tint, sigCol = '#ffd040') {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, vertexColors: true, metalness: 1, roughness: .5, envMap: env, envMapIntensity: 1 });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { tAnim: { value: tex }, tDet: { value: TEX.metal }, tVein: { value: TEX.rock }, tRel: ART.relief, uT: TIME, uHot: { value: new THREE.Color(tint) } });
+    Object.assign(s.uniforms, { tAnim: { value: tex }, tDet: { value: TEX.metal }, tVein: { value: TEX.rock }, tRel: ART.relief, uT: TIME, uHot: { value: new THREE.Color(tint) }, uSig: { value: new THREE.Color(sigCol) } });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n attribute vec4 aA; varying vec4 vA, vI; varying vec2 vU; varying vec3 vM, vMN; ${HEAD}`)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n mat4 mobM = mobPose(); vMN = objectNormal; objectNormal = mobTurn(mat3(mobM) * objectNormal);').replace('#include <begin_vertex>', `#include <begin_vertex>\n vA = aA; vI = vec4(iB.yzw, iC.w); vU = uv; vM = position; ${PLACE}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec4 vA, vI; varying vec2 vU; varying vec3 vM, vMN; uniform sampler2D tDet, tVein, tRel; uniform float uT; uniform vec3 uHot; float gM, gR, gA; vec3 gE, gN;`)
+      varying vec4 vA, vI; varying vec2 vU; varying vec3 vM, vMN; uniform sampler2D tDet, tVein, tRel; uniform float uT; uniform vec3 uHot, uSig; float gM, gR, gA; vec3 gE, gN;`)
       .replace('#include <color_fragment>', `${MELT}
         vec3 base = vColor.rgb * vColor.rgb; float e = vA.x * 9.107, kind = floor(vA.y * 15.94 + .5), tile = floor(vA.z * 8. + .5); gA = vColor.a; gE = vec3(0.); vec3 an = abs(vMN); vec2 q = an.z > an.x && an.z > an.y ? vM.xy : an.x > an.y ? vM.zy : vM.xz; vec4 d = texture2D(tDet, q * 1.3), v = texture2D(tVein, q * .85);
         gN = an.z > an.x && an.z > an.y ? vec3(d.xy - .5, 0.) : an.x > an.y ? vec3(0., d.y - .5, d.x - .5) : vec3(d.x - .5, 0., d.y - .5); float cav = .5, gold = 0.;
@@ -44,7 +44,7 @@ function mobMat(tex, env, tint) {
       .replace('#include <emissivemap_fragment>', `float fr = pow(1. - saturate(abs(dot(normal, normalize(vViewPosition)))), 2.2); totalEmissiveRadiance += gE + vec3(1., .50, .24) * vI.x * vI.x * vI.x * (.02 + fr * .26) + vec3(1., .62, .12) * vI.z * 0.;
         float eg = smoothstep(vI.y * 1.05 + .10, vI.y * 1.05, mq) * step(.001, vI.y); totalEmissiveRadiance += uHot * eg * 5.;`);
     // vI is (flash, melt, leader, seed)
-    s.fragmentShader = s.fragmentShader.replace('mq < vI.z * 1.05', 'mq < vI.y * 1.05').replace("base = mix(base, vec3(.95, .55, .16) * (.35 + dot(base, vec3(1.))), vI.z * 0. + step(.5, vI.y * 0. + vI.z) * 0.);", 'if (vI.z > .5 && kind < 2.5) base = mix(base, vec3(.80, .40, .07) * (.12 + 1.1 * wear * wear), .62);').replace('vec3(1., .62, .12) * vI.z * 0.', 'vec3(1., .55, .10) * vI.z * fr * (.55 + .25 * sin(uT * 4. + vM.y * 5.))');
+    s.fragmentShader = s.fragmentShader.replace('mq < vI.z * 1.05', 'mq < vI.y * 1.05').replace("base = mix(base, vec3(.95, .55, .16) * (.35 + dot(base, vec3(1.))), vI.z * 0. + step(.5, vI.y * 0. + vI.z) * 0.);", 'if (vI.z > .5 && kind < 2.5) base = mix(base, vec3(.80, .40, .07) * (.12 + 1.1 * wear * wear), .62); if (vI.z > 1.5) { base = mix(base, uSig * (.25 + .9 * wear), .34); gE += uSig * (.26 + .22 * sin(uT * 5. + vI.w * 20. + vM.y * 4.)); }').replace('vec3(1., .62, .12) * vI.z * 0.', 'vec3(1., .55, .10) * vI.z * fr * (.55 + .25 * sin(uT * 4. + vM.y * 5.))');
   };
   return m;
 }
@@ -53,9 +53,9 @@ function depthMat(tex) { const m = new THREE.MeshDepthMaterial({ depthPacking: T
 const HOT = { scuttler: '#ff5a14', hound: '#ff3c0c', husk: '#ff5018', brute: '#ff6a18', boss: '#ff3410' };
 export class Horde {
   // max: how many copies can be drawn at once, per kind. hot: the glow in their cracks, per kind (the map's colours)
-  constructor(scene, data, max, env, hot = HOT) {
+  constructor(scene, data, max, env, hot = HOT, sigCol = '#ffd040') {
     this.k = {}; this.drawn = 0; for (const name in data) { const D = data[name], n = max[name] || 8, g = new THREE.InstancedBufferGeometry(); for (const a in D.geo) g.setAttribute(a, D.geo[a]); g.setIndex(D.index); const I = ['iA', 'iB', 'iC'].map(q => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(q, a); return a; });
-      const mesh = new THREE.Mesh(g, mobMat(D.tex, env, hot[name] || HOT[name])); mesh.customDepthMaterial = depthMat(D.tex); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; g.setDrawRange(...D.main); mesh.onBeforeShadow = () => g.setDrawRange(...D.low); mesh.onAfterShadow = () => g.setDrawRange(...D.main); g.instanceCount = 0; scene.add(mesh); this.k[name] = { D, I, n, mesh, c: 0 }; }
+      const mesh = new THREE.Mesh(g, mobMat(D.tex, env, hot[name] || HOT[name], sigCol)); mesh.customDepthMaterial = depthMat(D.tex); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; g.setDrawRange(...D.main); mesh.onBeforeShadow = () => g.setDrawRange(...D.low); mesh.onAfterShadow = () => g.setDrawRange(...D.main); g.instanceCount = 0; scene.add(mesh); this.k[name] = { D, I, n, mesh, c: 0 }; }
   }
   begin() { for (const k in this.k) this.k[k].c = 0; }
   // m: a monster from war.js; its picture state lives in m.v
@@ -64,7 +64,7 @@ export class Horde {
     if (m.st === 'run' || m.st === 'walk') clip = 'run'; else if (m.st === 'wind') { clip = 'attack'; u = m.t / m.K.wind * .56; } else if (m.st === 'rest' && m.t < .5) { clip = 'attack'; u = .56 + m.t / .5 * .44; } else if (m.st === 'hurt') { clip = 'hurt'; u = m.t / .24; } else if (m.st === 'die') { clip = 'die'; u = m.t * (H.clips.die.f > 40 ? 1.9 : 1.2) / (H.clips.die.f / H.clips.die.fps); melt = smooth(1.0, 2.15, m.t); } else if (m.st === 'rise') { const k = clamp(m.t / .9); y = -(1 - smooth(0, 1, k)) * H.h * m.size * .8; melt = 1 - smooth(.1, .8, k); }
     if (clip !== v.clip) { v.clip = clip; v.old = v.row; v.mix = 0; if (clip === 'run') v.t = m.id * .37 % 1; } v.mix = Math.min(1, v.mix + dt / (m.st === 'die' ? .08 : .13)); const c = H.clips[clip];
     if (u === null) { v.t += clip === 'run' ? dt * clamp(m.sp, 1, 9) / (H.step * m.size) : dt * c.fps / c.f; v.row = c.at + Math.floor((v.t % 1) * c.f); } else v.row = c.at + Math.min(c.f - 1, Math.max(0, Math.floor(clamp(u) * (c.f - 1) + .5)));
-    const i = K.c++, [A, B, C] = K.I; A.setXYZW(i, m.x, y + (m.y || 0), m.z, m.yaw); B.setXYZW(i, m.size, m.hurt, melt, m.chief ? 1 : 0); C.setXYZW(i, v.old, v.row, v.mix, v.seed);
+    const i = K.c++, [A, B, C] = K.I; A.setXYZW(i, m.x, y + (m.y || 0), m.z, m.yaw); B.setXYZW(i, m.size, m.hurt, melt, m.sig ? 2 : m.chief ? 1 : 0); C.setXYZW(i, v.old, v.row, v.mix, v.seed);
   }
   end() { this.drawn = 0; for (const k in this.k) { const K = this.k[k]; K.mesh.geometry.instanceCount = K.c; K.mesh.visible = K.c > 0; this.drawn += K.c; for (const a of K.I) { a.clearUpdateRanges(); a.addUpdateRange(0, K.c * 4); a.needsUpdate = true; } } }
 }
