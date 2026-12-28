@@ -21,7 +21,7 @@ import { MAPS, MAP_OF } from './maps.js';
 import { Sound } from './sound.js';
 import { MAX_LV, skillMult } from './skills.js';
 import { Char, JOB_LEVEL, fromOld } from './char.js';
-import { Net, serverUrl } from './net.js';
+import { Net, serverUrl, probeUrl } from './net.js';
 
 const $ = id => document.getElementById(id), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), body = document.body;
 const touch = matchMedia('(pointer:coarse)').matches, calm = matchMedia('(prefers-reduced-motion:reduce)').matches; if (touch) body.classList.add('touchy');
@@ -126,7 +126,7 @@ const drawRole = () => $('heroRole').textContent = CH().role() + ' · ' + CH().e
   const showOnline = () => { online.textContent = net.state === 'on' ? `ออนไลน์ · ${net.n} คน${net.ping ? ' · ' + net.ping + ' ms' : ''}` : net.state === 'connecting' ? 'กำลังต่อเซิร์ฟเวอร์' : ''; online.classList.toggle('show', net.state !== 'off'); };
   net.onState = (st, was) => { showOnline(); if (st === 'on') feed(`ออนไลน์แล้ว ${net.n} คนในโลกนี้ กด Enter เพื่อคุย`, '#9fd3ff'); else if (was) { feed('หลุดจากเซิร์ฟเวอร์ เล่นคนเดียวต่อ', '#ffb060'); dropOthers(); } };
   // connect only where a server answers: the page's own host, or ?server=
-  async function connect() { const url = serverUrl(); if (!url) return; if (!new URL(location.href).searchParams.get('server')) { try { const r = await fetch('online', { cache: 'no-store' }); if (!r.ok) return; } catch { return; } } net.connect(url, hello()); }
+  async function connect() { const url = serverUrl(); if (!url) return; if (!new URL(location.href).searchParams.get('server')) { online.textContent = 'à¸à¸³à¸¥à¸±à¸à¸«à¸²à¹à¸à¸´à¸£à¹à¸à¹à¸§à¸­à¸£à¹'; online.classList.add('show'); try { const r = await fetch(probeUrl(url), { cache: 'no-store' }); if (!r.ok) return showOnline(); } catch { return showOnline(); } } net.connect(url, hello()); }
   function reconnect() { const u = net.url || serverUrl(); net.leave(); net.tries = 0; dropOthers(); if (u) net.connect(u, hello()); }
   const dropOthers = () => { others.absorb([], net.map); farewell(); };
   // a figure for a newcomer: from the pool of that class, or loaded once

@@ -5,11 +5,14 @@ import { CLASSES } from './data.js';
 const num = (v, d = 0) => Number.isFinite(v) ? v : d;
 const clean = (s, n) => String(s ?? '').replace(/[<>&"'\\]/g, '').trim().slice(0, n);
 
-// where the server is: the page's own host unless ?server= says otherwise; ?server=off or a file:// page plays alone
+// where the server is: the page's own host unless ?server= says otherwise; the public GitHub Pages site looks on Render (RENDER); ?server=off or a file:// page plays alone
+export const RENDER = 'wss://mars-online.onrender.com/ws';
+// the http address that says whether that server is up: GET /online answers { ok, n, maps }
+export const probeUrl = ws => ws.replace(/^ws/, 'http').replace(/\/ws$/, '/online');
 export function serverUrl(u = new URL(location.href)) {
   const s = u.searchParams.get('server'); if (s === 'off') return null;
   if (s) { let v = s.trim().replace(/^http(s?):/, 'ws$1:'); if (!/^wss?:/.test(v)) v = 'wss://' + v; return v.replace(/\/+$/, '').replace(/\/ws$/, '') + '/ws'; }
-  if (u.protocol === 'file:') return null; return (u.protocol === 'https:' ? 'wss://' : 'ws://') + u.host + '/ws';
+  if (u.protocol === 'file:') return null; if (/\.github\.io$/.test(u.hostname)) return RENDER; return (u.protocol === 'https:' ? 'wss://' : 'ws://') + u.host + '/ws';
 }
 
 // the other players in the same place, sliding between two snapshots so they move smoothly at any snapshot rate
