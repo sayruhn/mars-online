@@ -42,7 +42,7 @@ function mobMat(tex, env, tint, sigCol = '#ffd040') {
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(normal + (viewMatrix * vec4(gN, 0.)).xyz * 1.1);')
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= gA; reflectedLight.indirectSpecular *= gA * gA; reflectedLight.directSpecular *= .3 + .7 * gA;')
       .replace('#include <emissivemap_fragment>', `float fr = pow(1. - saturate(abs(dot(normal, normalize(vViewPosition)))), 2.2); totalEmissiveRadiance += gE + vec3(1., .50, .24) * vI.x * vI.x * vI.x * (.02 + fr * .26) + vec3(1., .62, .12) * vI.z * 0.;
-        float eg = smoothstep(vI.y * 1.05 + .10, vI.y * 1.05, mq) * step(.001, vI.y); totalEmissiveRadiance += uHot * eg * 5.;`);
+        float eg = smoothstep(vI.y * 1.05 + .10, vI.y * 1.05, mq) * step(.001, vI.y); totalEmissiveRadiance += uHot * eg * 5. + vec3(.9, .82, .75) * pow(vI.y, 3.) * .7;`);
     // vI is (flash, melt, leader, seed)
     s.fragmentShader = s.fragmentShader.replace('mq < vI.z * 1.05', 'mq < vI.y * 1.05').replace("base = mix(base, vec3(.95, .55, .16) * (.35 + dot(base, vec3(1.))), vI.z * 0. + step(.5, vI.y * 0. + vI.z) * 0.);", 'if (vI.z > .5 && kind < 2.5) base = mix(base, vec3(.80, .40, .07) * (.12 + 1.1 * wear * wear), .62); if (vI.z > 1.5) { base = mix(base, uSig * (.25 + .9 * wear), .34); gE += uSig * (.26 + .22 * sin(uT * 5. + vI.w * 20. + vM.y * 4.)); }').replace('vec3(1., .62, .12) * vI.z * 0.', 'vec3(1., .55, .10) * vI.z * fr * (.55 + .25 * sin(uT * 4. + vM.y * 5.))');
   };

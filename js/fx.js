@@ -70,6 +70,8 @@ export class Fx {
   // dark smoke or dust that swells as it drifts
   puff(o, col, n, sp = 2, { up = 1.2, life = 1.4, size = .9, from = 0 } = {}) { if (!col) return; for (let i = 0; i < n; i++) { const a = rand(0, 6.283), s = rand(.3, 1) * sp; this.d(o.x + Math.sin(a) * from, (o.y || 0) + rand(.1, .6), o.z + Math.cos(a) * from, Math.sin(a) * s, rand(.3, 1) * up, Math.cos(a) * s, col, rand(.6, 1.3) * size, rand(.6, 1.3) * life, .3, 1.6); } }
   // pale mist that hangs low (ice, storm)
+  // blood: n dark drops thrown from o that fall, and (mark) a splat that stays about 9 s; at most 70 splats at a time, so a long fight does not paint the field black
+  gore(o, col, r, n, mark = true, y) { for (let i = 0; i < n; i++) { const a = rand(0, 6.283), s = rand(1, 4); this.d(o.x + rand(-.2, .2), (o.y || .6) + rand(0, .4), o.z + rand(-.2, .2), Math.sin(a) * s, rand(1, 4), Math.cos(a) * s, col, rand(.1, .22), rand(.4, .8), -12, .8); } if (!mark || (this.marks || 0) >= 70) return; this.marks = (this.marks || 0) + 1; this.flat('blood', o, r * rand(.8, 1.2), col, 9, y); this.live[this.live.length - 1].gore = true; }
   mist(o, col, n, r) { if (!col) return; for (let i = 0; i < n; i++) { const a = rand(0, 6.283), d = Math.sqrt(Math.random()) * r; this.p(o.x + Math.sin(a) * d, .25, o.z + Math.cos(a) * d, rand(-.4, .4), rand(0, .25), rand(-.4, .4), col, rand(1, 1.8), rand(1, 1.8), 0, 1.2); } }
   // what a blow leaves behind, in layers: a flash, a ring, a mark on the ground that lingers, embers, smoke or mist, and real light. el: an ELEMENT key; k: how big (1 = an ordinary hit, 3 = a big spell)
   impact(q, r, col, el = 'fire', k = 1, y) {
@@ -96,7 +98,7 @@ export class Fx {
     const px = H / (2 * Math.tan(cam.fov * Math.PI / 360)); this.A.pts.material.uniforms.px.value = px; this.D.pts.material.uniforms.px.value = px; this.shake = Math.max(0, this.shake - dt * 2.4); this.screen = Math.max(0, this.screen - dt * 3.5);
     this.A.update(dt); this.D.update(dt);
     for (const l of this.lamps) { if (l.t >= l.T) { if (l.intensity) l.intensity = 0; l.follow = null; continue; } l.t += dt; const k = Math.min(1, l.t / l.T); l.intensity = l.I * (l.follow ? Math.min(1, (1 - k) * 3) : (1 - k) * (1 - k)); if (l.follow) { const q = typeof l.follow === 'function' ? l.follow() : l.follow.position; l.position.set(q.x, 1.2, q.z); } }
-    const L = this.live; this.live = []; for (const f of L) { f.t += dt; const k = Math.min(1, f.t / f.T); f.step?.(k, dt); if (k >= 1) { if (f.mesh) this.scene.remove(f.mesh); f.end?.(); } else this.live.push(f); }
+    const L = this.live; this.live = []; for (const f of L) { f.t += dt; const k = Math.min(1, f.t / f.T); f.step?.(k, dt); if (k >= 1) { if (f.mesh) this.scene.remove(f.mesh); if (f.gore) this.marks--; f.end?.(); } else this.live.push(f); }
   }
   smoke(x, y, z) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.puffTex, color: '#3a2c2a', transparent: true, opacity: 0, depthWrite: false })); m.position.set(x, y, z); const vx = rand(.4, .9), r = rand(-.3, .3); this.add(m, 6, (k, dt) => { m.position.x += vx * dt; m.position.y += dt * (1.5 - k); m.scale.setScalar(1.3 + k * 6); m.material.opacity = smooth(0, .15, k) * (1 - k) * .6; m.material.rotation += r * dt; }, () => m.material.dispose()); }
 
