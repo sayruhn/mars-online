@@ -14,7 +14,7 @@ export class Room {
   // maps: { id: { camps, solids, edge, base, harm } }, one War each. The old single-map form (camps, solids, edge) makes one map called 'field'.
   constructor({ maps, camps = [], solids = [], edge = 400, rnd = Math.random, level = 1 } = {}) {
     if (!maps) maps = { field: { camps, solids, edge } };
-    this.wars = {}; for (const id in maps) { const o = maps[id], w = new War({ camps: o.camps || [], solids: o.solids || [], edge: o.edge ?? 400, base: o.base, harm: o.harm, rnd, shared: true }); w.level = level; this.wars[id] = w; }
+    this.wars = {}; for (const id in maps) { const o = maps[id], w = new War({ camps: o.camps || [], solids: o.solids || [], edge: o.edge ?? 400, base: o.base, harm: o.harm, names: o.names, rnd, shared: true }); w.level = level; this.wars[id] = w; }
     this.maps = ['town', 'away', ...Object.keys(this.wars)]; this.players = new Map(); this.q = new Map(); this.time = 0;
   }
   // the first map's war, for the old single-map callers
