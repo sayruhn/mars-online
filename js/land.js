@@ -46,6 +46,15 @@ export const FROST = makeLand({ id: 'frost', edge: 80, gate: { x: 0, z: 70 }, th
   seed: 71331, hill: [40, 17], relief: 1.5, dune: 2.4, camps0: [[4, 42], [-4, 24], [-14, 4]],
   mix: [{ hound: 22, scuttler: 8 }, { husk: 18, hound: 8 }, { scuttler: 20, brute: 2 }, { husk: 14, brute: 3, hound: 4 }], boss: { boss: 1, brute: 5, husk: 14, hound: 6 } });
 
-export const LANDS = { rust: RUST, frost: FROST };
+// Starfall Chasm: the crater south of the city where a star fell long ago. Violet crystal grown from the star's dust, cracks that breathe its light, the Starfall Warlord's court. Steep broken ground, the heaviest packs, giants in every camp.
+export const STAR = makeLand({ id: 'star', edge: 84, gate: { x: 0, z: 74 }, throne: { x: 28, z: -52 },
+  rifts: [[-46, 36, -30, 18, -36, -4, 1.6], [34, 40, 50, 24, 48, 4, 1.7], [-26, -24, -10, -38, 4, -32, 1.4], [-60, 0, -52, -20, -40, -38, 1.3], [12, 16, 20, 4, 14, -10, 1.0], [50, -6, 62, -18, 58, -36, 1.5], [-6, 52, 8, 44, 6, 32, .9]],
+  road: [[0, 86], [0, 62], [-6, 46], [2, 30], [10, 14], [14, -4], [20, -22], [26, -40]],
+  walls: [[-20, 50, 9, 5, .4, 2.6], [22, 52, 8, 4.4, -.5], [-44, 24, 8, 4.6, 1.5, 2.4], [40, 14, 9, 5.2, 1.1], [-12, 6, 7, 3.8, -.3], [52, -40, 8, 4.6, .7, 2.6], [-28, -50, 8, 4.4, .9], [-60, -22, 7, 4, 1.3], [8, -46, 6, 3.4, -.6], [30, 30, 7, 3.8, .2]],
+  pillars: [[-16, 34, 8.4], [-22, 28, 2.6], [30, 24, 7.2], [34, 18, 2.4], [-40, 8, 6.6, 1, 0, .07], [6, -2, 8], [2, -8, 2.6], [-14, -36, 7], [48, 40, 6.2], [54, 46, 2.2], [40, -24, 7.4], [-62, 14, 2.8], [-50, -42, 6.4], [-30, 60, 2.6], [62, 8, 6.8]],
+  seed: 55817, hill: [23, 61], relief: 1.8, dune: 3.2, camps0: [[-4, 46], [6, 28], [10, 8]],
+  mix: [{ brute: 5, husk: 14, hound: 4 }, { hound: 20, brute: 3 }, { husk: 16, scuttler: 10, brute: 3 }, { brute: 6, hound: 10, husk: 8 }], boss: { boss: 1, brute: 8, husk: 12, hound: 8 } });
+
+export const LANDS = { rust: RUST, frost: FROST, star: STAR };
 // Rustbone Field by name, as the first version of the game exported it
 export const { EDGE, GATE, THRONE, RIFTS, WALLS, PILLARS, lava, road, height, fireSolids, wallSolids, pillarSolids, solids, layCamps } = RUST;
