@@ -44,7 +44,7 @@ function cragMat(T, { scale = .4, tint = [3.2, 2.8, 2.6], glow = 0, dust = [.105
 
 // M: a map from maps.js, with its land (the numbers) and its theme (the colours)
 export async function makeField(touch, M) {
-  const L = M.land, C = M.theme, { EDGE, GATE, THRONE, RIFTS, WALLS, PILLARS, lava, road, height, fireSolids, layCamps } = L, FIRE = hdr(C.flame[0], 5), FIRE2 = hdr(C.flame[2], 4), COLD = hdr('#58d8ff', 3);
+  const L = M.land, C = M.theme, { EDGE, GATE, THRONE, RIFTS, WALLS, PILLARS, lava, road, height, fireSolids, layCamps } = L, SC = L.scatter(), FIRE = hdr(C.flame[0], 5), FIRE2 = hdr(C.flame[2], 4), COLD = hdr('#58d8ff', 3);
   const G = new THREE.Group(), R = rng(90210), solids = [], flames = [], lights = [], spots = [], [soil, soilN, crag, cragN, pave, paveN] = await Promise.all([['soil-c', 1], ['soil-n'], ['crag-c', 1], ['crag-n'], ['pave-c', 1], ['pave-n']].map(a => tex(...a))), T = { soil, soilN, crag, cragN, pave, paveN };
   const circ = (x, z, r) => solids.push({ x, z, r }), obb = (x, z, w, d, a = 0) => solids.push({ x, z, w, d, a });
   // ----- ground -----
@@ -76,7 +76,7 @@ export async function makeField(touch, M) {
   if (C.giant) { at(-3, 12, .12); for (let i = 0; i < 7; i++) { const z = 9 - i * 3.1, h = 7.4 - Math.abs(i - 2.6) * .7, w = 7.2 - Math.abs(i - 2.6) * .45; for (const s of [-1, 1]) if (!(i === 5 && s > 0)) { const brk = (i * 3 + (s > 0 ? 1 : 0)) % 5 === 0; B.add('bone', tube(brk ? [[s * w * .98, -.6, z], [s * w * 1.06, h * .3, z + .2], [s * w * .96, h * .58, z + .1]] : [[s * w * .98, -.6, z], [s * w * 1.08, h * .35, z + .2], [s * w * .86, h * .78, z - .1], [s * w * .42, h * 1.02, z - .5], [s * .9, h * 1.10, z - .8]], .46, brk ? .30 : .05, 9, 18), WH); if (brk) B.add('bone', rock(.36, i * 5 + s, 1, .6), WH, s * w * .96, h * .58, z + .1, 0, 0, 0, [.9, 1.1, .9]); else B.add('bone', loft([[-.5, 1.3, 1.1, .5], [.35, 1.15, 1.0, .5], [.8, .7, .7, .5]]), WH, s * w * .98, 0, z); circ(-3 + (s * w * .98) * cos(.12) + z * sin(.12), 12 - (s * w * .98) * sin(.12) + z * cos(.12), .7); } } B.pop();
   { const x = -19, z = 24; at(x, z, .9, 1.25, .1); B.add('bone', lathe([[.01, 4.1], [1.3, 3.9], [2.15, 3.1], [2.3, 2.1], [1.9, 1.1], [1.55, .5], [1.4, -.4]], { seg: 22, sz: 1.2 }), WH); for (const s of [-1, 1]) B.add('dark', rock(.62, 5, 1, .1), '#0c0908', s * .86, 1.95, 2.0, 0, 0, 0, [1, .85, .8]).add('glow', rock(.13, 2, 0), COLD, s * .86, 1.9, 2.45).add('bone', tube([[s * 1.7, 3, .6], [s * 3, 3.7, .6], [s * 3.9, 5, 1.2], [s * 3.5, 6.4, 2.2]], .55, .05, 8, 14), '#a8957a').add('bone', tube([[s * 2, 1.7, .8], [s * 1.7, 1.2, 2], [s * .9, .9, 2.7]], .34, .26, 7, 8), WH); B.add('dark', rock(.36, 8, 1, .1), '#0c0908', 0, 1.2, 2.5); for (let i = 0; i < 8; i++) B.add('bone', loft([[-.1, .20, .16], [.5, .24, .2], [.62, .2, .16]]), WH, (i - 3.5) * .3, .1, 2.55 - Math.abs(i - 3.5) * .1); B.pop(); circ(x, z, 3.6); lamp(x + 2, 2.4, z + 3, '#58d0ff', 22, 11); } }
   // ----- spires of ice on the cold map -----
-  if (C.shards) { let n = 0; for (let i = 0; i < 600 && n < 34; i++) { const a = R() * 6.283, r = 12 + Math.sqrt(R()) * 62, x = sin(a) * r, z = cos(a) * r; if (road(x, z) > .05 || lava(x, z) > .05 || Math.hypot(x - THRONE.x, z - THRONE.z) < 19 || Math.hypot(x - GATE.x, z - GATE.z) < 12 || solids.some(s => Math.hypot(s.x - x, s.z - z) < (s.r || 5) + 3)) continue; n++; shard(x, z, 3.5 + R() * 4.5, .8 + R() * .9); } for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + .3; shard(THRONE.x + sin(a) * 21, THRONE.z + cos(a) * 21, 5 + (i % 3) * 2, 1.1); } }
+  for (const p of SC.spires) shard(p.x, p.z, p.h, p.s);
 
   // ----- the court of the king or the queen -----
   { const { x, z } = THRONE; for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2 + .26; if (cos(a) > .85) continue; pillar(x + sin(a) * 14.5, z + cos(a) * 14.5, [8.5, 3.2, 8.5, 5.6, 2.2][i % 5], 1.05); }
@@ -86,8 +86,8 @@ export async function makeField(touch, M) {
   // ----- ruins, graves, dead trees -----
   for (const w of WALLS) wall(...w);
   for (const p of PILLARS) pillar(...p);
-  for (let i = 0; i < 26; i++) { const x = 40 + (i % 6) * 3.1 + (R() - .5) * 1.2, z = 34 - Math.floor(i / 6) * 3.8 + (R() - .5) * 1.4, h = 1.1 + R() * .9; if (Math.hypot(x, z) > EDGE - 4 || lava(x, z) > .1) continue; at(x, z, (R() - .5) * .5, 1, (R() - .5) * .34, (R() - .5) * .3).add('stone', extrude([[-.42, -.4], [-.42, h * .75], [-.2, h], [.2, h], [.42, h * .75], [.42, -.4]], .22, .04), GR).pop(); circ(x, z, .4); }
-  let n = 0; for (let i = 0; i < 400 && n < 46; i++) { const a = R() * 6.283, r = 14 + Math.sqrt(R()) * 66, x = sin(a) * r, z = cos(a) * r; if (road(x, z) > .05 || lava(x, z) > .02 || Math.hypot(x - THRONE.x, z - THRONE.z) < 19 || Math.hypot(x - GATE.x, z - GATE.z) < 10 || solids.some(s => Math.hypot(s.x - x, s.z - z) < (s.r || 5) + 2.5)) continue; n++; tree(x, z, .85 + R() * .75, R() * 6); }
+  for (const g of SC.graves) { const h = g.h; at(g.x, g.z, (R() - .5) * .5, 1, (R() - .5) * .34, (R() - .5) * .3).add('stone', extrude([[-.42, -.4], [-.42, h * .75], [-.2, h], [.2, h], [.42, h * .75], [.42, -.4]], .22, .04), GR).pop(); circ(g.x, g.z, .4); }
+  for (const t of SC.trees) tree(t.x, t.z, t.s, t.a);
   for (let i = 0; i < 74; i++) { const a = R() * 6.283, r = Math.sqrt(R()) * 72, x = sin(a) * r, z = cos(a) * r; if (lava(x, z) > .1 || solids.some(s => Math.hypot(s.x - x, s.z - z) < (s.r || 5) + .5)) continue; sword(x, z, .55 + R() * .55, R() * 6, (R() - .5) * .8); }
   B.build(mats, G);
 
@@ -95,7 +95,7 @@ export async function makeField(touch, M) {
   { const shapes = [1, 2, 3, 4].map(s => { const g = rock(1, s * 13, 2, .34); g.scale(1, .72, 1.15); const c = new Float32Array(g.attributes.position.count * 3).fill(1); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; }), put = shapes.map(() => []), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
     const add = (x, z, s, hit) => { const k = Math.floor(R() * 4); put[k].push(M.clone().compose(new THREE.Vector3(x, y0(x, z) + s * .12, z), q.setFromEuler(e.set(R() * .5, R() * 6.28, R() * .5)), new THREE.Vector3(s * (.8 + R() * .5), s * (.7 + R() * .7), s * (.8 + R() * .5)))); if (hit) circ(x, z, s * .95); };
     for (let i = 0; i < 150; i++) { const a = i / 150 * 6.283 + R() * .03, r = EDGE + 1.5 + R() * 5, x = sin(a) * r, z = cos(a) * r; if (Math.abs(x) < 5 && z > 0) continue; add(x, z, 1.6 + R() * 2.6); }
-    for (let i = 0, k = 0; i < 700 && k < 70; i++) { const a = R() * 6.283, r = 10 + Math.sqrt(R()) * 64, x = sin(a) * r, z = cos(a) * r; if (road(x, z) > .1 || Math.hypot(x - THRONE.x, z - THRONE.z) < 17 || Math.hypot(x, z - GATE.z) < 9 || solids.some(s => Math.hypot(s.x - x, s.z - z) < (s.r || 4.5) + 2.4)) continue; k++; const s = .8 + R() * 1.3; add(x, z, s, true); for (let j = 0; j < 4; j++) { const b = R() * 6.28; add(x + sin(b) * s * 1.6, z + cos(b) * s * 1.6, s * (.2 + R() * .25)); } }
+    for (const r of SC.rocks) { add(r.x, r.z, r.s, true); for (let j = 0; j < 4; j++) { const b = R() * 6.28; add(r.x + sin(b) * r.s * 1.6, r.z + cos(b) * r.s * 1.6, r.s * (.2 + R() * .25)); } }
     for (let i = 0; i < (touch ? 260 : 700); i++) { const a = R() * 6.283, r = Math.sqrt(R()) * 80, x = sin(a) * r, z = cos(a) * r; if (lava(x, z) < .5) add(x, z, .10 + R() * .22); }
     shapes.forEach((g, k) => { const m = new THREE.InstancedMesh(g, k === 3 ? mats.hot : mats.dark, put[k].length); put[k].forEach((x, i) => m.setMatrixAt(i, x)); m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); G.add(m); }); }
   // ----- bones and skulls -----
