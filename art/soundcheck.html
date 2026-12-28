@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<!-- Renders every game sound offline and measures it: proves each one plays without errors and stays under full scale. Open on the local server: /art/soundcheck.html -->
+<html lang="en"><head><meta charset="utf-8"><title>Mars Online sound check</title><style>body{font:14px/1.4 ui-monospace,monospace;background:#111;color:#ddd;padding:16px}td{padding:1px 10px}</style></head>
+<body><table id="t"></table>
+<script type="module">
+import { Sound } from '../js/sound.js';
+const EVENTS = ['slash', 'dash', 'cast', 'bolt', 'nova', 'beam', 'wind', 'spikes', 'slam', 'aura', 'stomp', 'quake', 'warn', 'roar', 'die', 'bigdie', 'bossdie', 'bite', 'fall', 'rift', 'thunder', 'level', 'gear', 'loot', 'potion', 'portal', 'rise', 'click', 'bag'];
+const HITS = [{ n: 1, kinds: { scuttler: 1 }, fx: 'slash' }, { n: 12, crit: true, kinds: { husk: 8, hound: 4 }, fx: 'nova', x: 3, z: 0 }, { n: 6, big: true, kinds: { brute: 1, scuttler: 5 }, fx: 'meteor' }, { n: 3, kinds: { hound: 3 }, fx: 'bolt' }];
+const store = { get: () => null, set: () => {} }, rows = [], T = document.getElementById('t');
+const db = v => v > 0 ? (20 * Math.log10(v)).toFixed(1) : '-inf';
+async function render(name, fire) {
+  const C = new OfflineAudioContext(2, 44100 * 2.6, 44100), s = new Sound(store); s.start(C); await s.load(); s.scene('field'); s.listen(0, 0, 0); s.tick(.016); fire(s);
+  const b = await C.startRendering(); let peak = 0, sum = 0, n = 0, last = 0; for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; sum += a * a; n++; if (a > .002) last = i; } }
+  const row = { name, peak: db(peak), rms: db(Math.sqrt(sum / n)), len: (last / 44100).toFixed(2), bank: !!s.bank && !s.failed }; rows.push(row); T.insertAdjacentHTML('beforeend', `<tr><td>${name}</td><td>${row.peak} dB</td><td>${row.rms} dB</td><td>${row.len} s</td><td>${row.bank ? 'bank' : 'NO BANK'}</td></tr>`);
+}
+try {
+  // the ambience alone first (field), then every event on top of a quiet ambience
+  await render('ambience field', () => {});
+  for (const e of EVENTS) await render(e, s => s.play(e, e === 'thunder' ? .6 : { x: 2, z: 1 }));
+  for (const h of HITS) await render('hits ' + h.fx + ' x' + h.n + (h.crit ? ' crit' : ''), s => s.hits(h));
+  await render('step stone', s => s.step('stone')); await render('step soil', s => s.step('soil'));
+  window.result = rows;
+} catch (e) { window.result = { error: String(e.stack || e) }; T.insertAdjacentHTML('beforeend', `<tr><td>ERROR</td><td>${e}</td></tr>`); }
+</script></body></html>

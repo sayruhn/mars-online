@@ -10,6 +10,8 @@ Journeys: a pack sleeps until the hero is near, then wakes together; a monster w
 | GREEN | Crowd aim, saved progress, field reset, keys G and B | 48 pass, 0 fail |
 | RED, boss phases | three tests added to `test/war.test.js` (guard calls at 60 and 30 percent, court quake with a ring first, guard crumbles with the king) | 2 fail (the third was too weak and passed; it was rewritten before GREEN) |
 | GREEN | `f5df9a1` Rust King phases | 51 pass, 0 fail |
+| RED, Shift dash | `test/logic.test.js`: either Shift is the dash key | 1 fail |
+| GREEN | `ccdaf82` Shift uses the class's dash skill | 52 pass, 0 fail |
 
 Rule-break check: 19 deliberate breaks of `war.js` (bite range, push, xp, loot, rift count, dead bite) were each caught by at least one test after `bites the dead` was added.
 
