@@ -63,3 +63,16 @@ export class Net {
   latest() { const s = this.snap; this.snap = null; return s; }
   leave() { this.tries = 99; this.url = null; try { this.ws?.close(); } catch {} }
 }
+
+// who is where: me first, then everyone on my map by level, then the other maps and the town with how many are there.
+// me and others: { name, cls, job, level, alive, map }; counts: players per field map from the server; names: map id to Thai name; n: everyone online
+export function roster(me, others = [], counts = {}, names = {}, n = 1) {
+  const role = p => { const c = CLASSES.find(c => c.id === p.cls) || CLASSES[0]; return p.job && c.job2 ? c.job2.role : c.role; };
+  const row = (p, mine) => ({ name: p.name, role: role(p), level: p.level, alive: p.alive !== false, me: mine });
+  const here = [row(me, true), ...others.filter(p => p.map === me.map).sort((a, b) => b.level - a.level).map(p => row(p, false))];
+  const away = []; let onFields = 0;
+  for (const id in counts) { onFields += counts[id]; if (id !== me.map && counts[id] > 0) away.push({ id, n: names[id] || id, count: counts[id] }); }
+  // the server counts me on my field map; without a server (or in town) I am not in those counts
+  const mine = me.map !== 'town' && counts[me.map] === undefined ? 1 : 0, town = Math.max(0, n - onFields - mine); if (me.map !== 'town' && town > 0) away.push({ id: 'town', n: 'เมือง', count: town });
+  return { here, away };
+}
