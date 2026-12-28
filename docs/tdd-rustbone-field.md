@@ -16,6 +16,9 @@ Journeys: a pack sleeps until the hero is near, then wakes together; a monster w
 | GREEN | `b0e40f4` number row, mouse aim with a ground ring, two spare slots | 55 pass, 0 fail |
 | RED, skill levels | `d6be955` `test/skills.test.js`: one point per hero level, 12 percent per level, top level 10, safe loading, trimming of tampered saves; `K` opens the skill window | module missing, then 1 fail |
 | GREEN | `d8689da` `js/skills.js`, then the HUD: character frame, bottom bar, tooltips, skill window with plus buttons, new icons | 61 pass, 0 fail |
+| RED, characters and the class change | `efbd9e9` `test/char.test.js`: every class has a second job with two described skills on the same mana and cooldown budget, the change happens at level 50 and not 49 and only once, slots 9 and 10 stay locked before it, 25 percent power after it, saves come back whole and a job claimed under level 50 or levels on locked skills are made safe, old shared saves are taken over, the hunt and the character share numbers | module missing |
+| GREEN | `e3cf8b7` `js/char.js`, `cleanSave` shared by the hunt and the character, `job2` per class in `js/data.js`; then the game: locked slots and window rows, the star reader's ceremony, the frame role, per-class saves | 69 pass, 0 fail |
+| Rule-break check | 5 deliberate breaks of `js/char.js` (change at 49, a trusted saved job, raising locked skills, no power bonus, locked levels kept) each failed one test | 5 of 5 caught |
 
 Rule-break check: 19 deliberate breaks of `war.js` (bite range, push, xp, loot, rift count, dead bite) were each caught by at least one test after `bites the dead` was added.
 
