@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Others, serverUrl } from '../js/net.js';
+
+test('the server address: the page\'s own host by default, ?server= to point elsewhere, off to play alone', () => {
+  const at = (href) => serverUrl(new URL(href));
+  assert.equal(at('http://127.0.0.1:5200/'), 'ws://127.0.0.1:5200/ws'); assert.equal(at('https://sayruhn.github.io/mars-online/'), 'wss://sayruhn.github.io/ws');
+  assert.equal(at('https://sayruhn.github.io/mars-online/?server=wss://play.example.com'), 'wss://play.example.com/ws'); assert.equal(at('http://x/?server=https://play.example.com/'), 'wss://play.example.com/ws');
+  assert.equal(at('http://x/?server=off'), null); assert.equal(at('file:///Users/me/index.html'), null);
+});
+test('the others: appear from a snapshot, slide to where the server put them, and leave when they stop being listed', () => {
+  const O = new Others(); O.absorb([{ id: 'g2', name: 'Bob', cls: 'zephyr', job: 1, level: 51, x: 4, z: 6, yaw: 1, run: 1, act: null, alive: true }], 'town');
+  assert.equal(O.list().length, 1); const b = O.get('g2'); assert.equal(b.name, 'Bob'); assert.equal(b.x, 4, 'a newcomer stands where the server says at once'); assert.equal(b.map, 'town');
+  O.absorb([{ id: 'g2', name: 'Bob', cls: 'zephyr', job: 1, level: 51, x: 8, z: 6, yaw: 1, run: 1, act: 'cast', alive: true }], 'town'); assert.equal(b.x, 4); assert.equal(b.tx, 8); assert.equal(b.act, 'cast', 'a new act is taken as it comes');
+  O.follow(.1); assert.ok(b.x > 4 && b.x < 8); assert.ok(b.vx > 0, 'the speed drives the running animation'); O.follow(2); assert.ok(Math.abs(b.x - 8) < .02);
+  O.absorb([], 'town'); assert.equal(O.list().length, 0); assert.deepEqual(O.gone.splice(0).map(p => p.id), ['g2'], 'the leaver is handed back once so its figure can be reused');
+  O.absorb([{ id: 'g3', name: '', cls: 'nothing', x: 'a' }], 'field'); const c = O.get('g3'); assert.equal(c.cls, 'ironvow'); assert.equal(c.x, 0); assert.equal(c.name, 'นักล่า');
+});

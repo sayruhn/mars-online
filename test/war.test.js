@@ -154,3 +154,19 @@ test('a rift opens round the hero whose kill filled it', () => {
   const w = make([camp({ mix: { scuttler: 40 } })], { rift: 30, refill: 1e9, shared: true }), a = { id: 'a', x: 0, z: 0, alive: true }, b = { id: 'b', x: 60, z: 0, alive: true };
   w.hit(0, 0, 60, 1e9, { by: 'b' }); const ev = run(w, [a, b], .5); const r = ev.find(e => e.type === 'rift'); assert.ok(r); assert.equal(r.who, 'b'); assert.ok(Math.hypot(r.x - 60, r.z) < 1);
 });
+
+// ----- online: the field as the server sends it -----
+const row = (id, kind, x, z, o = {}) => [id, kind, x, z, o.yaw ?? 0, o.hp ?? 40, o.max ?? 40, o.st ?? 'idle', o.awake ?? 0, o.chief ?? 0, o.size ?? 1, o.t ?? 0];
+test('online: monsters follow the server rows, new ones appear, gone ones vanish, and nothing is rolled locally', () => {
+  const w = new War({ rnd: rng(3), shared: true }); w.mirror([row(7, 'scuttler', 1, 2), row(8, 'hound', 5, 5, { chief: 1, size: 1.4 })], []);
+  assert.equal(w.mobs.length, 2); const m = w.mobs.find(m => m.id === 7); assert.equal(m.kind, 'scuttler'); assert.equal(m.x, 1); assert.ok(w.mobs.find(m => m.id === 8).chief);
+  w.mirror([row(7, 'scuttler', 3, 2, { hp: 10, st: 'run', awake: 1 })], [[90, 4, 4, { kind: 'gold', n: 3 }, 0]]); assert.equal(w.mobs.length, 1, 'the hound is gone'); assert.equal(m.hp, 10); assert.equal(m.st, 'run'); assert.equal(m.x, 1, 'the body has not moved yet'); assert.equal(m.tx, 3, 'but knows where to go');
+  w.follow(.1); assert.ok(m.x > 1 && m.x < 3, 'it slides toward the server position'); assert.ok(m.sp > 0, 'and moves like a runner'); w.follow(1); w.follow(1); assert.ok(Math.abs(m.x - 3) < .01);
+  assert.equal(w.drops.length, 1); assert.equal(w.drops[0].d.n, 3); w.mirror([row(7, 'scuttler', 3, 2)], []); assert.equal(w.drops.length, 0, 'the drop was taken');
+  w.hit(3, 2, 2, 1e6, { by: 'me' }); assert.equal(m.st, 'die', 'a local hit still fells the monster for feedback'); assert.equal(w.drops.length, 0, 'but rolls no loot of its own: the server does that'); assert.equal(w.level, 1);
+});
+test('online: what the server credits lands on this hero even though the field is shared', () => {
+  const w = new War({ rnd: rng(3), shared: true }); w.credit(needXp(1)); assert.equal(w.level, 2); assert.equal(w.flush().filter(e => e.type === 'level').length, 1);
+  const e = w.receive({ kind: 'gold', n: 25 }); assert.equal(w.gold, 25); assert.equal(e.type, 'take'); const g = w.receive({ kind: 'gear', slot: 'sword', rank: 1, pow: 9, n: 'ดาบ' }); assert.ok(g.worn); assert.equal(w.gear.sword.pow, 9);
+  w.gain(999999); assert.equal(w.level, 2, 'plain gain is still ignored in a shared field');
+});
