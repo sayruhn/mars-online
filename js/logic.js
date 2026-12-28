@@ -72,13 +72,17 @@ export class Presses {
 }
 
 // Mana, waiting times and potions for one hero.
+// potions by brew level (bought from the herbalist): life back, mana back, seconds of haste
+export const BREW = { hp: { base: 50, step: 10 }, mp: { base: 60, step: 8 }, haste: { base: 6, step: 1 } }, BREW_MAX = 5;
+export const brewOf = (kind, lv) => BREW[kind].base + BREW[kind].step * Math.min(BREW_MAX, Math.max(0, lv | 0));
+
 export class Slots {
-  constructor(cls, items) { this.cls = cls; this.items = items; this.hp = 100; this.mp = 100; this.s = new Array(10).fill(0); this.i = new Array(4).fill(0); this.haste = 0; this.guard = 0; this.tune(); }
+  constructor(cls, items) { this.cls = cls; this.items = items; this.hp = 100; this.mp = 100; this.s = new Array(10).fill(0); this.i = new Array(4).fill(0); this.haste = 0; this.guard = 0; this.brew = { hp: 0, mp: 0, haste: 0 }; this.tune(); }
   // what the power tree adds: life and mana per second, and how much of a skill's cost and cooldown is left
   tune({ regen = 0, mana = 0, cost = 1, cd = 1 } = {}) { this.more = { regen, mana, cost, cd }; }
   tick(dt) { this.mp = Math.min(100, this.mp + dt * (6 + this.more.mana)); if (this.hp > 0) this.hp = Math.min(100, this.hp + dt * (1 + this.more.regen)); this.guard = Math.max(0, this.guard - dt); this.haste = Math.max(0, this.haste - dt); this.s = this.s.map(v => Math.max(0, v - dt)); this.i = this.i.map(v => Math.max(0, v - dt)); }
   skill(n) { const k = this.cls.skills[n]; if (!k) return 'none'; if (this.s[n] > 0) return 'wait'; const mp = k.mp * this.more.cost; if (this.mp < mp) return 'mana'; this.mp -= mp; this.s[n] = k.cd * this.more.cd; return 'ok'; }
-  item(n) { const k = this.items[n]; if (!k) return 'none'; if (this.i[n] > 0) return 'wait'; this.i[n] = k.cd; if (k.kind === 'hp') this.hp = Math.min(100, this.hp + 50); if (k.kind === 'mp') this.mp = Math.min(100, this.mp + 60); if (k.kind === 'haste') this.haste = 6; return 'ok'; }
+  item(n) { const k = this.items[n]; if (!k) return 'none'; if (this.i[n] > 0) return 'wait'; this.i[n] = k.cd; if (k.kind === 'hp') this.hp = Math.min(100, this.hp + brewOf('hp', this.brew.hp)); if (k.kind === 'mp') this.mp = Math.min(100, this.mp + brewOf('mp', this.brew.mp)); if (k.kind === 'haste') this.haste = brewOf('haste', this.brew.haste); return 'ok'; }
   // true when this blow brings the hero down
   hurt(d) { if (this.hp <= 0) return false; this.hp = Math.max(0, this.hp - d * (this.guard > 0 ? .5 : 1)); return this.hp === 0; }
   heal(n) { if (this.hp > 0) this.hp = Math.min(100, this.hp + n); }

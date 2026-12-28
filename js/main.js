@@ -23,7 +23,7 @@ import { Sound } from './sound.js';
 import { MAX_LV, skillMult } from './skills.js';
 import { Char, JOB_LEVEL, fromOld } from './char.js';
 import { Net, serverUrl, probeUrl, roster, board } from './net.js';
-import { offers, buy } from './shop.js';
+import { offers, buy, brews, brewUp } from './shop.js';
 
 const $ = id => document.getElementById(id), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), body = document.body;
 const touch = matchMedia('(pointer:coarse)').matches, calm = matchMedia('(prefers-reduced-motion:reduce)').matches; if (touch) body.classList.add('touchy');
@@ -121,7 +121,7 @@ const drawRole = () => $('heroRole').textContent = CH().role();
   const might = () => power({ level: farm.war.level, tier, gear: farm.war.gear }) * CH().powerMult() * mods.pow;
   const TR = () => CH().tree; let mods = TR().mods();
   // the tree changed or the hero did: hand the new numbers to the slots and the war
-  function tuneUp() { mods = TR().mods(); slots.tune(mods); if (farm) farm.war.xpMult = mods.xp; }
+  function tuneUp() { mods = TR().mods(); slots.tune(mods); slots.brew = CH().pots; if (farm) farm.war.xpMult = mods.xp; }
   const feed = (t, col = '#f2ead9') => { const d = document.createElement('p'); d.textContent = t; d.style.color = col; $('feed').prepend(d); while ($('feed').children.length > 5) $('feed').lastChild.remove(); setTimeout(() => d.remove(), 5200); };
   const drawBag = () => { const g = farm.war.gear; $('bag').innerHTML = `<h2>ของที่ใส่</h2><dl>${Object.entries(SLOTS).map(([k, n]) => `<dt>${n}</dt><dd style="color:${g[k] ? RANKS[g[k].rank].col : '#8d887a'}">${g[k] ? g[k].n + `<small>${RANKS[g[k].rank].n} พลัง +${g[k].pow}</small>` : 'ยังไม่มี'}</dd>`).join('')}</dl><p>ของที่แรงกว่าจะใส่ให้เอง ที่เหลือแปลงเป็นทอง</p>`; };
   const FEEL = {
@@ -134,7 +134,7 @@ const drawRole = () => $('heroRole').textContent = CH().role();
     boss: () => { note(farm.map.fell); feed(farm.map.boss + 'ล้ม', farm.map.theme.big); keep(); },
     level: e => { slots.rise(); const y = pos.y + .16; fx.flat('ring', pos, 3.4, '#c8902c', .8, y); fx.pillar(pos, '#b8842c', .75, 5, 1); fx.burst(pos, '#ffd060', 50, 4, { up: 9, g: -3, life: 1.2, size: .2 }); note(e.level >= JOB_LEVEL && CH().job === 0 ? `ระดับ ${e.level} แล้ว ไปหาไซลา ผู้อ่านดาว ที่แท่นกลุ่มดาว (จุดที่ 6) เพื่อเปลี่ยนอาชีพ` : 'ระดับ ' + e.level + ' ได้แต้มสกิล 1 กด K หรือ + ที่สกิลเพื่ออัพ'); sound.play('level'); keep(); },
     take: e => { const d = e.d; if (d.kind === 'gold') sound.play('loot', .3); if (d.kind === 'life') { slots.heal(16); sound.play('potion'); fx.burst(V(pos.x, 1, pos.z), '#ff4030', 12, 2, { up: 4, g: -1 }); } else if (d.kind === 'mana') { slots.mp = Math.min(100, slots.mp + 28); sound.play('potion'); fx.burst(V(pos.x, 1, pos.z), '#4a90ff', 12, 2, { up: 4, g: -1 }); } else if (d.kind === 'gear') { if (e.worn) { sound.play('gear'); feed(`ใส่ ${d.n} พลัง +${Math.round(e.up)}`, RANKS[d.rank].col); drawBag(); keep(); if (d.rank > 1) { fx.flat('ring', pos, 2.6, RANKS[d.rank].col, .6, pos.y + .16); note('ได้ของระดับ' + RANKS[d.rank].n + ': ' + d.n); } } else feed(`${d.n} แปลงเป็นทอง ${e.gold}`, '#a89f8c'); } } };
-  let hurtT = 0, hurtSum = 0, hurtAt = 0, shareXp = 0, shareBy = '', shareT = 0, partyT = 0, topPick = 'all', topT = 0;
+  let hurtT = 0, hurtSum = 0, hurtAt = 0, shareXp = 0, shareBy = '', shareT = 0, partyT = 0, topPick = 'all', topT = 0, shopAt = null;
 
   // ----- playing together: the socket, the others' figures (one per class, kept for the next comer), chat -----
   const net = new Net(), others = net.others, pool = {}, chat = $('chat'), online = $('online'); let pingT = 2;
@@ -234,16 +234,23 @@ const drawRole = () => $('heroRole').textContent = CH().role();
   }
   function useItem(n) { if (!live() || dead) return; const r = slots.item(n); if (r !== 'ok') return; const k = ITEMS[n].kind, col = { hp: '#ff5a4a', mp: '#5aa8ff', haste: '#ffd060', home: '#ffa060' }[k]; fx.burst(pos, col, 26, 1.6, { up: 5, g: -1, life: 1 }); note(ITEMS[n].n + ': ' + ITEMS[n].d); sound.play(k === 'home' ? 'portal' : 'potion'); if (k === 'home' && mode === 'field') return goTown(0, 10); if (k === 'home') { fx.flat('pull', pos, 2.4, col, .6); pos.set(0, 0, 10); fx.flat('ring', pos, 2.6, col, .7); camSnap = true; } }
   function roll() { if (!live() || dash || dead) return; const h = hero(); let [x, z] = dirNow(); if (!x && !z) { x = Math.sin(h.yaw); z = Math.cos(h.yaw); } h.yaw = Math.atan2(x, z); h.play({ moonseer: 'charge', zephyr: 'dodge' }[C().id] || 'roll'); dash = { x, z, v: 9.5, t: .42 }; fx.burst(pos, '#a87850', 10, 2, { up: 1, size: .3 }); }
-  function talk() { if (dead > 1.2) return rise(); if (mode !== 'town') return; if (Math.hypot(pos.x - SPOT.way[0], pos.z - SPOT.way[1]) < 4.6) return openMaps(); if (body.classList.contains('show-shop')) return closeShop(); if ($('talk').classList.contains('show')) return $('talk').classList.remove('show'); if (!near) return note('เดินเข้าไปใกล้ชาวเมืองก่อน'); if (near.kind === 'trader') return openShop(); if (near.kind === 'seer' && CH().canAdvance(heroLevel())) return advance(); const [b, s, p] = $('talk').children; b.textContent = near.n; s.textContent = near.job; p.textContent = near.kind === 'seer' ? seerSay() : near.say; $('talk').classList.add('show'); talkT = 7; }
+  function talk() { if (dead > 1.2) return rise(); if (mode !== 'town') return; if (Math.hypot(pos.x - SPOT.way[0], pos.z - SPOT.way[1]) < 4.6) return openMaps(); if (body.classList.contains('show-shop')) return closeShop(); if ($('talk').classList.contains('show')) return $('talk').classList.remove('show'); if (!near) return note('เดินเข้าไปใกล้ชาวเมืองก่อน'); if (near.kind === 'trader' || near.kind === 'herbal') return openShop(near); if (near.kind === 'seer' && CH().canAdvance(heroLevel())) return advance(); const [b, s, p] = $('talk').children; b.textContent = near.n; s.textContent = near.job; p.textContent = near.kind === 'seer' ? seerSay() : near.say; $('talk').classList.add('show'); talkT = 7; }
   // the caravan trader: one piece per slot at the hero's level, paid in gold; the hunt record and the character are kept in step round every purchase
-  function openShop() { keep(); body.classList.remove('show-skills', 'show-bag', 'show-maps', 'show-tree', 'show-who'); drawShop(); body.classList.add('show-shop'); sound.play('bag'); }
+  function openShop(p) { keep(); shopAt = p; body.classList.remove('show-skills', 'show-bag', 'show-maps', 'show-tree', 'show-who'); $('shopHead').innerHTML = `${p.n} ${p.job} <small>${p.say}</small>`; $('shopHow').textContent = p.kind === 'herbal' ? 'ยาระดับสูงขึ้นฟื้นมากขึ้นและอยู่นานขึ้น ซื้อครั้งเดียวติดตัวตลอด ใช้ได้ทุกเลเวล' : 'ของระดับเวท ทำมาพอดีระดับคุณ ไว้อุดช่องที่ยังว่าง ของที่ล่าได้เองมีถึงขั้นหายากและตำนาน แรงกว่าและไม่เสียทอง'; drawShop(); body.classList.add('show-shop'); sound.play('bag'); }
   function closeShop() { body.classList.remove('show-shop'); }
   function drawShop(last = '') {
-    const H = CH(), os = offers(heroLevel(), H.gear); $('shopGold').textContent = `ทองของคุณ ${H.gold.toLocaleString('en')}${last ? ', ' + last : ''}`;
+    const H = CH(); $('shopGold').textContent = `ทองของคุณ ${H.gold.toLocaleString('en')}${last ? ', ' + last : ''}`;
+    if (shopAt?.kind === 'herbal') {
+      const fmt = (k, v) => k === 'hp' ? `ฟื้นชีวิต ${v}` : k === 'mp' ? `ฟื้นมานา ${v}` : `วิ่งเร็ว ${v} วิ`;
+      $('shopList').innerHTML = brews(H).map(x => { const top = x.price === null, can = !top && H.gold >= x.price, why = top ? 'สูงสุดแล้ว' : H.gold < x.price ? 'ทองไม่พอ' : 'ถัดไป ' + fmt(x.kind, x.next); return `<li><span class="sl">ยา</span><div><h3>${x.n}<small>ระดับ ${x.lv} / ${x.max}</small></h3><p class="num"><span>${fmt(x.kind, x.now)}</span><span class="${can ? 'ok' : 'no'}">${why}</span></p></div><button data-brew="${x.kind}" ${can ? '' : 'disabled'}>${top ? 'สูงสุด' : x.price.toLocaleString('en') + ' ทอง'}</button></li>`; }).join('');
+      $('shopList').querySelectorAll('[data-brew]').forEach(b => b.onclick = () => brewOne(b.dataset.brew)); return;
+    }
+    const os = offers(heroLevel(), H.gear);
     $('shopList').innerHTML = os.map(o => { const can = o.up > 0 && H.gold >= o.price, why = o.up <= 0 ? 'ที่ใส่อยู่ดีพอแล้ว' : H.gold < o.price ? 'ทองไม่พอ' : `ดีขึ้น +${o.up}`; return `<li><span class="sl">${SLOTS[o.slot]}</span><div><h3>${o.n}<small>${RANKS[o.rank].n}</small></h3><p class="num"><span>พลัง +${o.pow}</span><span>${o.worn ? `ใส่อยู่ +${o.worn}` : 'ช่องว่าง'}</span><span class="${can ? 'ok' : 'no'}">${why}</span></p></div><button data-buy="${o.slot}" ${can ? '' : 'disabled'}>${o.price.toLocaleString('en')} ทอง</button></li>`; }).join('');
     $('shopList').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buyOne(b.dataset.buy));
   }
   function buyOne(slot) { keep(); const r = buy(CH(), slot); if (!r.ok) return note(r.why === 'gold' ? 'ทองไม่พอ' : 'ที่ใส่อยู่ดีพอแล้ว'); if (farm) CH().toWar(farm.war); saveChar(); sound.play('gear'); fx.burst(pos, '#ffd060', 30, 1.8, { up: 5, g: -2, life: 1 }); drawShop(`ซื้อ${r.offer.n}แล้ว พลัง +${r.offer.pow}`); }
+  function brewOne(kind) { keep(); const r = brewUp(CH(), kind); if (!r.ok) return note(r.why === 'gold' ? 'ทองไม่พอ' : 'สูงสุดแล้ว'); if (farm) CH().toWar(farm.war); saveChar(); tuneUp(); sound.play('potion'); fx.burst(pos, '#8dffb0', 30, 1.8, { up: 5, g: -2, life: 1 }); const x = brews(CH()).find(b => b.kind === kind); drawShop(`${x.n} ระดับ ${x.lv} แล้ว`); }
   // the star reader: the class change at level 50, with the words she says before and after it
   const seerSay = () => CH().job ? `เจ้าคือ${CH().role()}แล้ว ดาวทั้งสิบดวงส่องให้เจ้า ไปให้ไกลกว่าที่ข้าเคยอ่านได้` : `ตอนนี้เจ้าระดับ ${heroLevel()} กลับมาหาข้าเมื่อถึงระดับ ${JOB_LEVEL} ข้าจะเปิดทางให้เจ้าเป็น${C().job2.role}`;
   function advance() { if (!CH().advance(heroLevel())) return false; saveChar(); const h = hero(), c = C().col; h.act = null; h.play('cast'); fx.flat('ring', pos, 4.4, c, 1.3, .16); fx.pillar(pos, c, 1.1, 7, 1.5); fx.burst(pos, C().col2, 90, 5, { up: 11, g: -3, life: 1.7, size: .24 }); fx.burst(pos, c, 60, 4, { up: 6, g: -2, life: 1.3, size: .2 }); sound.play('level'); drawRole(); drawDeck(); drawCard(); note(`เปลี่ยนอาชีพเป็น${CH().role()}แล้ว สกิลช่อง 9 และ 0 เปิด พลัง +25%`); feed(`${C().name} กลายเป็น${CH().role()}`, C().col2); return true; }
