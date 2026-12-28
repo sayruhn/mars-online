@@ -100,6 +100,19 @@ export class War {
     for (const o of this.drops) { o.t += dt; const dx = hero.x - o.x, dz = hero.z - o.z, d = Math.hypot(dx, dz); if (up && o.t > .35 && (o.fly || d < 2.6)) { o.fly += dt; const s = Math.min(d, dt * (5 + o.fly * 30)); o.x += dx / (d || 1) * s; o.z += dz / (d || 1) * s; if (d - s < .4) o.gone = true; } if (o.t > 75) o.old = true; }
     for (const o of this.drops) if (o.gone) this.take(o); this.drops = this.drops.filter(o => !o.gone && !o.old); return this.flush();
   }
+  // The monster with the most others around it, ahead of the hero (70 degrees each side) or at arm length. r: size of the blast to place.
+  crowd(x, z, yaw, range, r) {
+    const near = []; for (const m of this.mobs) { if (m.hp <= 0) continue; const dx = m.x - x, dz = m.z - z, d = Math.hypot(dx, dz); if (d > range + r) continue; let a = Math.atan2(dx, dz) - yaw; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); near.push({ m, d, ok: d <= range && (a < 1.22 || d < 3) }); }
+    let best = null, top = -1; for (const c of near) { if (!c.ok) continue; let n = -c.d * .06; for (const o of near) if (Math.hypot(o.m.x - c.m.x, o.m.z - c.m.z) < r) n += o.m.K.mass > 3 ? 4 : 1; if (n > top) { top = n; best = c.m; } } return best;
+  }
+  save() { const { level, xp, gold, gear, kills } = this; return { level, xp, gold, gear, kills }; }
+  // Saved text can be old or broken: take only what makes sense, then fill the camps again for this level.
+  load(o) {
+    const num = (v, max) => Number.isFinite(v) && v >= 0 ? Math.min(max, Math.floor(v)) : 0; if (!o || typeof o !== 'object') return; this.level = Math.max(1, num(o.level, 99)); this.xp = Math.min(num(o.xp, 1e9), needXp(this.level) - 1); this.gold = num(o.gold, 1e12); this.kills = this.riftAt = num(o.kills, 1e9); this.gear = {};
+    for (const slot in SLOTS) { const g = o.gear?.[slot]; if (g && num(g.pow, 1e6) && RANKS[g.rank]) this.gear[slot] = { kind: 'gear', slot, rank: g.rank, n: String(g.n).replace(/[<>&]/g, '').slice(0, 40), pow: num(g.pow, 1e6) }; } this.reset();
+  }
+  // everyone home and healed, as if the hero had just arrived
+  reset() { this.mobs = []; this.drops = []; this.out = []; this.riftAt = this.kills; for (const c of this.camps) { c.left = 0; this.settle(c, null, 'idle'); } }
   take(o) { const d = o.d, e = { type: 'take', d }; if (d.kind === 'gold') this.gold += d.n; if (d.kind === 'gear') { Object.assign(e, wear(this.gear, d)); this.gold += e.gold; } this.out.push(e); }
   flush() { const o = this.out; this.out = []; return o; }
 }
