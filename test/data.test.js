@@ -24,6 +24,11 @@ test('every skill draws from an element: the class default or its own, and each 
   const sage = CLASSES.find(c => c.id === 'moonseer'); assert.equal(sage.job2.skills.find(s => s.fx === 'eclipse').el, 'arcane'); assert.equal(sage.skills.find(s => s.fx === 'pull').el, 'arcane');
 });
 
+test('every element has a hot core and a bright body colour, the core the lighter of the two, so a skill reads as fire, ice, arcane or wind and not only as its class colour', () => {
+  const hex = /^#[0-9a-f]{6}$/i, light = c => parseInt(c.slice(1, 3), 16) + parseInt(c.slice(3, 5), 16) + parseInt(c.slice(5, 7), 16);
+  for (const k in ELEMENT) { const E = ELEMENT[k]; assert.match(E.core || '', hex, k + ' core is a colour'); assert.match(E.mid || '', hex, k + ' mid is a colour'); assert.ok(light(E.core) > light(E.mid), k + ': the core is lighter than the body'); assert.ok(light(E.core) >= 600, k + ': the core is near white'); }
+});
+
 test('every monster kind bleeds its own way: a dark blood colour and a splat that grows with the monster', () => {
   for (const k of Object.keys(KINDS)) { const g = goreOf(k); assert.match(g.col, /^#[0-9a-f]{6}$/, k + ' blood colour'); assert.ok(g.r > 0 && g.r < 6, k + ' splat size'); assert.ok(GORE[k], k + ' in GORE'); }
   assert.ok(goreOf('hound').r > goreOf('scuttler').r, 'hound bigger than scuttler'); assert.ok(goreOf('brute').r > goreOf('hound').r, 'brute bigger than hound'); assert.ok(goreOf('boss').r > goreOf('brute').r, 'boss biggest');
