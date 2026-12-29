@@ -1,6 +1,7 @@
 // Loads a figure made by art/make.py, draws its armor and plays its clips.
 import * as THREE from 'three';
 import { TIME, clamp, lerp, smooth } from './kit.js';
+import { roughIndex } from './rough.js';
 
 // ---------- pictures ----------
 const DIR = new URL('../models/tex/', import.meta.url).href, img = async n => { const i = new Image(); i.src = DIR + n + '.webp'; await i.decode(); return i; };
@@ -80,9 +81,16 @@ export class Rig {
   constructor(data) {
     this.data = data; const H = data.head; this.at = {}; this.b = {}; this.bones = H.bones.map(q => { const o = new THREE.Bone(); o.name = q.n; this.b[q.n] = o; this.at[q.n] = new THREE.Vector3(...q.at); return o; });
     this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body); H.bones.forEach((q, i) => { const o = this.bones[i], p = q.p && this.at[q.p]; o.position.copy(this.at[q.n]); if (p) { o.position.sub(p); this.b[q.p].add(o); } else this.body.add(o); });
-    this.root.updateMatrixWorld(true); this.skel = new THREE.Skeleton(this.bones); this.hipAt = this.b.hips.position.clone(); this.main = H.main; this.fin = H.fin; this.Q = H.main.map(() => new THREE.Quaternion()); this.FQ = H.fin.map(() => new THREE.Quaternion()); this.hip = new THREE.Vector3(); this.hold = null;
+    this.root.updateMatrixWorld(true); this.skel = new THREE.Skeleton(this.bones); this.hipAt = this.b.hips.position.clone(); this.main = H.main; this.fin = H.fin; this.Q = H.main.map(() => new THREE.Quaternion()); this.FQ = H.fin.map(() => new THREE.Quaternion()); this.hip = new THREE.Vector3(); this.hold = null; this.lods = {}; this.lodGeo = {}; this.lod();
   }
-  mesh(tag, mat, { cast = true, receive = true } = {}) { const m = new THREE.SkinnedMesh(this.data.geo[tag], mat); m.bind(this.skel, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = cast; m.receiveShadow = receive; this.body.add(m); return m; }
+  // Rougher indices for the same vertices, built once per figure (the knight's armor: 144k triangles in full, 49k as 'hull', 14k as 'shade'): 'hull' (boxes of a hundredth of the figure's height) for the fire that clings to the armor, 'shade' (a fiftieth) for the hero's shade in a crowd and for the shadow pass. The three index lists sit in one buffer; a draw range picks one.
+  lod() { let lo = Infinity, hi = -Infinity; for (const t in this.data.geo) { const g = this.data.geo[t]; g.computeBoundingBox(); lo = Math.min(lo, g.boundingBox.min.y); hi = Math.max(hi, g.boundingBox.max.y); } const H = hi - lo || 1;
+    for (const t in this.data.geo) { const g = this.data.geo[t]; if (!g.index) continue; if (g.userData.lod) { this.lods[t] = g.userData.lod; continue; } const full = g.index.array, P = g.attributes.position.array, S = g.attributes.skinIndex ? g.attributes.skinIndex.array : null, hull = roughIndex(P, S, full, H * .01, 4), shade = roughIndex(P, S, full, H * .02, 4), all = new Uint32Array(full.length + hull.length + shade.length); all.set(full); all.set(hull, full.length); all.set(shade, full.length + hull.length);
+      g.setIndex(new THREE.BufferAttribute(all, 1)); g.setDrawRange(0, full.length); this.lods[t] = g.userData.lod = { full: [0, full.length], hull: [full.length, hull.length], shade: [full.length + hull.length, shade.length] }; } }
+  // the same vertices and index buffer as the part, with the draw range of one rough level
+  geoAt(tag, level) { const L = this.lods[tag]; if (!L || !L[level]) return this.data.geo[tag]; const k = tag + ':' + level; if (!this.lodGeo[k]) { const g = this.data.geo[tag], q = new THREE.BufferGeometry(); for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setIndex(g.index); q.setDrawRange(...L[level]); this.lodGeo[k] = q; } return this.lodGeo[k]; }
+  // level: draw this mesh with a rough index ('hull' or 'shade'); without one the part is drawn in full and casts its shadow with the 'shade' index
+  mesh(tag, mat, { cast = true, receive = true, level = null } = {}) { const g = level ? this.geoAt(tag, level) : this.data.geo[tag], m = new THREE.SkinnedMesh(g, mat); m.bind(this.skel, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = cast; m.receiveShadow = receive; const L = !level && this.lods[tag]; if (L && cast) { m.onBeforeShadow = () => g.setDrawRange(...L.shade); m.onAfterShadow = () => g.setDrawRange(...L.full); } this.body.add(m); return m; }
   // blend one clip on top of what is already there. mask: weight per bone name
   layer(name, t, w, loop = true, mask = null) {
     const c = this.data.clips[name]; if (!c || w <= 0) return; const T = c.f - 1; let x = t * 30; x = loop ? ((x % T) + T) % T : clamp(x, 0, T - .001); const i = Math.floor(x), k = x - i, n = this.main.length, j = Math.min(i + 1, T);
