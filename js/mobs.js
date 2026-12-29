@@ -2,14 +2,14 @@
 import * as THREE from 'three';
 import { TEX, TIME, clamp, smooth } from './kit.js';
 import { ART } from './figure.js';
+import { roughIndex } from './rough.js';
 
 export async function loadMob(name, touch = false) {
   const b = await (await fetch(new URL(`../models/mobs/${name}.bin`, import.meta.url))).arrayBuffer(), n = new DataView(b).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n, cut = (T, at, len) => new T(b.slice(o + at, o + at + len * T.BYTES_PER_ELEMENT)), N = head.n;
   const tex = new THREE.DataTexture(cut(Uint16Array, head.anim, head.rows * head.bones * 12), head.bones * 3, head.rows, THREE.RGBAFormat, THREE.HalfFloatType); tex.needsUpdate = true;
   const at = { position: [Float32Array, head.pos, 3], normal: [Int8Array, head.nor, 4, true], uv: [Float32Array, head.uv, 2], aA: [Uint8Array, head.a, 4, true], color: [Uint8Array, head.col, 4, true], bw: [Uint8Array, head.bw, 4] }, geo = {}; for (const k in at) { const [T, p, s, norm] = at[k]; geo[k] = new THREE.BufferAttribute(cut(T, p, N * s), s, norm); }
   // Rougher shapes: points of one bone that share a small box become one point. low is for shadows, mid for phones. All index lists sit in one buffer.
-  const full = cut(Uint16Array, head.idx, head.tri * 3), P = geo.position.array, W = geo.bw.array, rough = k => { const g = head.h * k, seen = new Map(), to = new Uint16Array(N), had = new Set(), out = []; for (let i = 0; i < N; i++) { const q = `${Math.round(P[i * 3] / g)},${Math.round(P[i * 3 + 1] / g)},${Math.round(P[i * 3 + 2] / g)},${W[i * 4]}`; if (!seen.has(q)) seen.set(q, i); to[i] = seen.get(q); }
-    for (let i = 0; i < full.length; i += 3) { const a = to[full[i]], b = to[full[i + 1]], c = to[full[i + 2]]; if (a === b || b === c || a === c) continue; const q = [a, b, c].sort((x, y) => x - y).join(); if (!had.has(q)) { had.add(q); out.push(a, b, c); } } return out; };
+  const full = cut(Uint16Array, head.idx, head.tri * 3), rough = k => roughIndex(geo.position.array, geo.bw.array, full, head.h * k, 4);
   const low = rough(.045), mid = touch ? rough(.016) : [], all = new Uint16Array(full.length + low.length + mid.length); all.set(full); all.set(low, full.length); all.set(mid, full.length + low.length);
   return { head, tex, geo, index: new THREE.BufferAttribute(all, 1), low: [full.length, low.length], main: touch ? [full.length + low.length, mid.length] : [0, full.length] };
 }
