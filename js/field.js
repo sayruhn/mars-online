@@ -1,7 +1,12 @@
 // A farming map drawn from its land (land.js) in the colours of its theme (maps.js): Rustbone Field, the burnt plain with cracks of fire and the Rust King's court, or Blackfang Glacier, the frozen shelf with cracks of cold light and the Frost Queen's court.
 import * as THREE from 'three';
 import { Bake, surf, glowMat, hdr, loft, box, tube, rock, extrude, archPts, lathe, wedge, fbm, rng, smooth, clamp, lerp, TIME, TEX } from './kit.js';
+import { roughIndex } from './rough.js';
 const PI = Math.PI, sin = Math.sin, cos = Math.cos, DIR = new URL('../models/tex/', import.meta.url).href;
+// Big static shapes (dead trees, ruins, rocks) cast their shadow with a rougher index, a thirtieth of their size per box: a blurred shadow shows no difference, and the shadow pass drops a few hundred thousand triangles in a field
+const shadowLod = root => root.traverse(o => { const g = o.geometry; if (!o.castShadow || !g || !g.attributes.position) return; const N = g.attributes.position.count; if ((g.index ? g.index.count : N) < 3000) return;
+  if (!g.userData.shadowLod) { if (!g.index) { const id = N > 65535 ? new Uint32Array(N) : new Uint16Array(N); for (let i = 0; i < N; i++) id[i] = i; g.setIndex(new THREE.BufferAttribute(id, 1)); } g.computeBoundingBox(); const b = g.boundingBox, H = Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z) || 1, full = g.index.array, low = roughIndex(g.attributes.position.array, null, full, H * .03), all = new full.constructor(full.length + low.length); all.set(full); all.set(low, full.length); g.setIndex(new THREE.BufferAttribute(all, 1)); g.setDrawRange(0, full.length); g.userData.shadowLod = [full.length, low.length]; }
+  const r = g.userData.shadowLod; o.onBeforeShadow = () => g.setDrawRange(r[0], r[1]); o.onAfterShadow = () => g.setDrawRange(0, r[0]); });
 
 const v3 = a => new THREE.Vector3(...a);
 
@@ -92,17 +97,19 @@ export async function makeField(touch, M) {
   B.build(mats, G);
 
   // ----- loose rocks: many copies of four shapes -----
-  { const shapes = [1, 2, 3, 4].map(s => { const g = rock(1, s * 13, 2, .34); g.scale(1, .72, 1.15); const c = new Float32Array(g.attributes.position.count * 3).fill(1); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; }), put = shapes.map(() => []), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-    const add = (x, z, s, hit) => { const k = Math.floor(R() * 4); put[k].push(M.clone().compose(new THREE.Vector3(x, y0(x, z) + s * .12, z), q.setFromEuler(e.set(R() * .5, R() * 6.28, R() * .5)), new THREE.Vector3(s * (.8 + R() * .5), s * (.7 + R() * .7), s * (.8 + R() * .5)))); if (hit) circ(x, z, s * .95); };
+  { const shapes = [1, 2, 3, 4].map(s => { const g = rock(1, s * 13, 2, .34); g.scale(1, .72, 1.15); const c = new Float32Array(g.attributes.position.count * 3).fill(1); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; }), put = shapes.map(() => []), small = shapes.map(() => []), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+    // pebbles under .6 m cast no shadow: seven hundred of them cost a third of the shadow pass and their shadows cannot be seen
+    const add = (x, z, s, hit) => { const k = Math.floor(R() * 4); (s < .6 ? small : put)[k].push(M.clone().compose(new THREE.Vector3(x, y0(x, z) + s * .12, z), q.setFromEuler(e.set(R() * .5, R() * 6.28, R() * .5)), new THREE.Vector3(s * (.8 + R() * .5), s * (.7 + R() * .7), s * (.8 + R() * .5)))); if (hit) circ(x, z, s * .95); };
     for (let i = 0; i < 150; i++) { const a = i / 150 * 6.283 + R() * .03, r = EDGE + 1.5 + R() * 5, x = sin(a) * r, z = cos(a) * r; if (Math.abs(x) < 5 && z > 0) continue; add(x, z, 1.6 + R() * 2.6); }
     for (const r of SC.rocks) { add(r.x, r.z, r.s, true); for (let j = 0; j < 4; j++) { const b = R() * 6.28; add(r.x + sin(b) * r.s * 1.6, r.z + cos(b) * r.s * 1.6, r.s * (.2 + R() * .25)); } }
     for (let i = 0; i < (touch ? 260 : 700); i++) { const a = R() * 6.283, r = Math.sqrt(R()) * 80, x = sin(a) * r, z = cos(a) * r; if (lava(x, z) < .5) add(x, z, .10 + R() * .22); }
-    shapes.forEach((g, k) => { const m = new THREE.InstancedMesh(g, k === 3 ? mats.hot : mats.dark, put[k].length); put[k].forEach((x, i) => m.setMatrixAt(i, x)); m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); G.add(m); }); }
+    shapes.forEach((g, k) => { for (const [list, cast] of [[put[k], true], [small[k], false]]) { if (!list.length) continue; const m = new THREE.InstancedMesh(g, k === 3 ? mats.hot : mats.dark, list.length); list.forEach((x, i) => m.setMatrixAt(i, x)); m.castShadow = cast; m.receiveShadow = true; m.computeBoundingSphere(); G.add(m); } }); }
   // ----- bones and skulls -----
   { const g = new THREE.Group(), b = new Bake({ seed: 3 }); b.add('bone', rock(.16, 4, 2, .12), WH, 0, .1, 0, 0, 0, 0, [1, .95, 1.15]).add('bone', box(.16, .1, .14, .03), WH, 0, .02, .1).add('dark', rock(.045, 1, 0, .1), '#070505', .065, .11, .15).add('dark', rock(.045, 1, 0, .1), '#070505', -.065, .11, .15).add('bone', tube([[.3, .03, -.2], [.5, .05, 0], [.75, .03, .1]], .035, .03, 5, 4), WH).add('bone', tube([[-.4, .03, .2], [-.3, .06, -.1], [-.2, .03, -.4]], .03, .03, 5, 4), WH); for (let i = 0; i < 3; i++) b.add('bone', tube([[.1 + i * .13, .0, -.55], [.12 + i * .13, .2, -.42], [.1 + i * .13, .22, -.25]], .022, .012, 5, 5), WH); const parts = b.build(mats, g), P = []; for (let i = 0; i < 700 && P.length < (touch ? 60 : 130); i++) { const a = R() * 6.283, r = Math.sqrt(R()) * 74, x = sin(a) * r, z = cos(a) * r; if (lava(x, z) > .1 || solids.some(s => Math.hypot(s.x - x, s.z - z) < (s.r || 4) + .3)) continue; P.push(new THREE.Matrix4().compose(new THREE.Vector3(x, y0(x, z), z), new THREE.Quaternion().setFromEuler(new THREE.Euler((R() - .5) * .3, R() * 6.28, (R() - .5) * .3)), new THREE.Vector3().setScalar(.9 + R() * .6))); } for (const k in parts) { const m = new THREE.InstancedMesh(parts[k].geometry, parts[k].material, P.length); P.forEach((x, i) => m.setMatrixAt(i, x)); m.receiveShadow = true; m.computeBoundingSphere(); G.add(m); } }
 
   // ----- where the packs live: spread out, off the road mouth, away from fire -----
   const camps = layCamps(touch);
 
+  shadowLod(G);
   return { group: G, solids, flames, lights, camps, portal, lava, road, height, land: L, update(t, x, z) { for (const s of spots) s.d = Math.hypot(s.x - x, s.z - z); spots.sort((a, b) => a.d - b.d); lights.forEach((l, i) => { const s = spots[i]; l.position.set(s.x, s.y, s.z); l.color.copy(s.c); l.distance = s.dist; l.intensity = s.i * (1 - smooth(20, 30, s.d)) * (.86 + .14 * sin(t * (7 + i) + i * 3) * sin(t * 3.1 + i)); }); } };
 }
