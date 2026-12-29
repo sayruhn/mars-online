@@ -19,7 +19,8 @@ const HEAD = `attribute vec4 iA, iB, iC, bw; uniform highp sampler2D tAnim;
   mat4 poseAt(float b, float r){ ivec2 p = ivec2(int(b) * 3, int(r)); vec4 x = texelFetch(tAnim, p, 0), y = texelFetch(tAnim, p + ivec2(1, 0), 0), z = texelFetch(tAnim, p + ivec2(2, 0), 0); return mat4(x.x, y.x, z.x, 0., x.y, y.y, z.y, 0., x.z, y.z, z.z, 0., x.w, y.w, z.w, 1.); }
   mat4 mobPose(){ mat4 m = poseAt(bw.x, iC.y) * (bw.z / 255.) + poseAt(bw.y, iC.y) * (bw.w / 255.); if (iC.z < .99) { mat4 o = poseAt(bw.x, iC.x) * (bw.z / 255.) + poseAt(bw.y, iC.x) * (bw.w / 255.); m = o * (1. - iC.z) + m * iC.z; } return m; }
   vec3 mobTurn(vec3 v){ float c = cos(iA.w), s = sin(iA.w); return vec3(v.x * c + v.z * s, v.y, v.z * c - v.x * s); }`;
-const PLACE = 'transformed = mobTurn((mobM * vec4(transformed, 1.)).xyz * iB.x) + iA.xyz;';
+// a hit squashes the body for a moment: wider and shorter while the flash is bright
+const PLACE = 'float sq = clamp(iB.y, 0., 1.); sq *= sq; transformed = mobTurn((mobM * vec4(transformed, 1.)).xyz * iB.x * vec3(1. + sq * .11, 1. - sq * .09, 1. + sq * .11)) + iA.xyz;';
 const MELT = `float mq = texture2D(tVein, vM.xy * .9 + vM.z * .37 + vI.w).z * .8 + .12; if (mq < vI.z * 1.05) discard;`;
 function mobMat(tex, env, tint, sigCol = '#ffd040') {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, vertexColors: true, metalness: 1, roughness: .5, envMap: env, envMapIntensity: 1 });
@@ -37,11 +38,11 @@ function mobMat(tex, env, tint, sigCol = '#ffd040') {
         if (kind < .5) { gM = .92; gR = .36; } else if (kind < 1.5) { gM = 1.; gR = .30; } else if (kind < 2.5) { gM = 1.; gR = .30; } else if (kind < 3.5) { gM = .8; gR = .5; base *= .7 + .6 * step(.5, fract(vM.y * 34.)); } else if (kind < 4.5) { gM = 0.; gR = .9; base *= .6 + .8 * v.z; }
         else if (kind < 6.5) { gM = 0.; gR = .4; gE = base * (1.5 + .5 * sin(uT * 3. + vI.w * 40.)); } else if (kind < 7.5) { gM = 0.; gR = .48; base *= .55 + .75 * v.z; } else { gM = .15; gR = .52; base *= .55 + v.z; float c = smoothstep(.06, .5, texture2D(tVein, q * 1.9 + vI.w).w); gE = uHot * vA.w * (c * 1.9 * (.75 + .25 * sin(uT * 2.4 + vM.y * 6. + vI.w * 30.)) + .05); }
         if (kind < 2.5) { float hol = smoothstep(.46, .12, cav), rim = kind < .5 || kind > 1.5 ? smoothstep(1.15, .75, e) : 0.; base = mix(base * (.55 + .9 * wear), base * vec3(.55, .30, .18), dirt * .75); gR += dirt * .35 + (wear - .5) * .3; gM *= 1. - dirt * .45; base = mix(base, vec3(.33, .19, .085) * (.35 + 1.1 * wear), max(rim * .8, gold)); gR = mix(gR, .46, rim * .7); base *= 1. - hol * .8; if (vA.w > .01) gE += uHot * hol * hol * vA.w * (.35 + .75 * smoothstep(.45, .75, v.z)); }
-        base = mix(base, vec3(.95, .55, .16) * (.35 + dot(base, vec3(1.))), vI.z * 0. + step(.5, vI.y * 0. + vI.z) * 0.); diffuseColor = vec4(base * (.35 + .65 * gA), 1.);`)
+        base = mix(base, vec3(.95, .55, .16) * (.35 + dot(base, vec3(1.))), vI.z * 0. + step(.5, vI.y * 0. + vI.z) * 0.); float hk = clamp(vI.x, 0., 1.); hk *= hk; base *= 1. + hk * .6; gM *= 1. - hk * .6; diffuseColor = vec4(base * (.35 + .65 * gA), 1.);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gR, .12, 1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = gM;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(normal + (viewMatrix * vec4(gN, 0.)).xyz * 1.1);')
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= gA; reflectedLight.indirectSpecular *= gA * gA; reflectedLight.directSpecular *= .3 + .7 * gA;')
-      .replace('#include <emissivemap_fragment>', `float fr = pow(1. - saturate(abs(dot(normal, normalize(vViewPosition)))), 2.2); totalEmissiveRadiance += gE + vec3(1., .50, .24) * vI.x * vI.x * vI.x * (.02 + fr * .26) + vec3(1., .62, .12) * vI.z * 0.;
+      .replace('#include <emissivemap_fragment>', `float fr = pow(1. - saturate(abs(dot(normal, normalize(vViewPosition)))), 2.2); totalEmissiveRadiance += gE + vec3(1., .62, .38) * hk * (.035 + fr * .32) + vec3(1., .62, .12) * vI.z * 0.;
         float eg = smoothstep(vI.y * 1.05 + .10, vI.y * 1.05, mq) * step(.001, vI.y); totalEmissiveRadiance += uHot * eg * 5. + vec3(.9, .82, .75) * pow(vI.y, 3.) * .7;`);
     // vI is (flash, melt, leader, seed)
     s.fragmentShader = s.fragmentShader.replace('mq < vI.z * 1.05', 'mq < vI.y * 1.05').replace("base = mix(base, vec3(.95, .55, .16) * (.35 + dot(base, vec3(1.))), vI.z * 0. + step(.5, vI.y * 0. + vI.z) * 0.);", 'if (vI.z > .5 && kind < 2.5) base = mix(base, vec3(.80, .40, .07) * (.12 + 1.1 * wear * wear), .62); if (vI.z > 1.5) { base = mix(base, uSig * (.25 + .9 * wear), .34); gE += uSig * (.26 + .22 * sin(uT * 5. + vI.w * 20. + vM.y * 4.)); }').replace('vec3(1., .62, .12) * vI.z * 0.', 'vec3(1., .55, .10) * vI.z * fr * (.55 + .25 * sin(uT * 4. + vM.y * 5.))');
@@ -64,7 +65,9 @@ export class Horde {
     if (m.st === 'run' || m.st === 'walk') clip = 'run'; else if (m.st === 'wind') { clip = 'attack'; u = m.t / m.K.wind * .56; } else if (m.st === 'rest' && m.t < .5) { clip = 'attack'; u = .56 + m.t / .5 * .44; } else if (m.st === 'hurt') { clip = 'hurt'; u = m.t / .24; } else if (m.st === 'die') { clip = 'die'; u = m.t * (H.clips.die.f > 40 ? 1.9 : 1.2) / (H.clips.die.f / H.clips.die.fps); melt = smooth(1.0, 2.15, m.t); } else if (m.st === 'rise') { const k = clamp(m.t / .9); y = -(1 - smooth(0, 1, k)) * H.h * m.size * .8; melt = 1 - smooth(.1, .8, k); }
     if (clip !== v.clip) { v.clip = clip; v.old = v.row; v.mix = 0; if (clip === 'run') v.t = m.id * .37 % 1; } v.mix = Math.min(1, v.mix + dt / (m.st === 'die' ? .08 : .13)); const c = H.clips[clip];
     if (u === null) { v.t += clip === 'run' ? dt * clamp(m.sp, 1, 9) / (H.step * m.size) : dt * c.fps / c.f; v.row = c.at + Math.floor((v.t % 1) * c.f); } else v.row = c.at + Math.min(c.f - 1, Math.max(0, Math.floor(clamp(u) * (c.f - 1) + .5)));
-    const i = K.c++, [A, B, C] = K.I; A.setXYZW(i, m.x, y + (m.y || 0), m.z, m.yaw); B.setXYZW(i, m.size, m.hurt, melt, m.sig ? 2 : m.chief ? 1 : 0); C.setXYZW(i, v.old, v.row, v.mix, v.seed);
+    // the death flash: the body goes white for a moment as it drops, then the melt takes over (a corpse keeps its last hurt value, so it is not read here)
+    const flash = m.st === 'die' ? 1 - clamp(m.t / .14) : m.hurt;
+    const i = K.c++, [A, B, C] = K.I; A.setXYZW(i, m.x, y + (m.y || 0), m.z, m.yaw); B.setXYZW(i, m.size, flash, melt, m.sig ? 2 : m.chief ? 1 : 0); C.setXYZW(i, v.old, v.row, v.mix, v.seed);
   }
   end() { this.drawn = 0; for (const k in this.k) { const K = this.k[k]; K.mesh.geometry.instanceCount = K.c; K.mesh.visible = K.c > 0; this.drawn += K.c; for (const a of K.I) { a.clearUpdateRanges(); a.addUpdateRange(0, K.c * 4); a.needsUpdate = true; } } }
 }
