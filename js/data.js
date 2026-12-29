@@ -9,12 +9,13 @@ export const LABEL = { Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Digit
 // fx: how it looks and lands. mp = mana, cd = seconds, act = body movement.
 // pow = damage, 1 is the hero's plain power. push = knock back. pierce: the shot goes through everything. splash: it bursts with this radius.
 // every effect kind the drawing (js/fx.js) knows; a skill's fx must be one of these
-// what the skills take their looks from: what a hit leaves on the ground (decal), what rises from it (ember colours), the smoke (dark) or mist (pale) it throws
+// what the skills take their looks from: the near-white heart of a flash (core), the bright body colour (mid; the class colour is the rim),
+// what a hit leaves on the ground (decal), what rises from it (ember colours), the smoke (dark) or mist (pale) it throws
 export const ELEMENT = {
-  fire: { decal: 'scorch', smoke: '#1a110c', ember: ['#ff7a20', '#ffd27a'], mist: null },
-  ice: { decal: 'frost', smoke: null, ember: ['#bff4ff', '#ffffff'], mist: '#2a4a66' },
-  arcane: { decal: 'scorch', smoke: '#150c24', ember: ['#8a6cff', '#ffffff'], mist: null },
-  storm: { decal: null, smoke: '#18200f', ember: ['#c8ffb0', '#ffffff'], mist: '#2c4a2a' },
+  fire: { core: '#fff3c4', mid: '#ffb347', decal: 'scorch', smoke: '#1a110c', ember: ['#ff7a20', '#ffd27a'], mist: null },
+  ice: { core: '#ffffff', mid: '#bff4ff', decal: 'frost', smoke: null, ember: ['#bff4ff', '#ffffff'], mist: '#2a4a66' },
+  arcane: { core: '#f0e6ff', mid: '#b89cff', decal: 'scorch', smoke: '#150c24', ember: ['#8a6cff', '#ffffff'], mist: null },
+  storm: { core: '#f6ffe0', mid: '#b8ffb0', decal: null, smoke: '#18200f', ember: ['#c8ffb0', '#ffffff'], mist: '#2c4a2a' },
 };
 // a skill's element: its own (el) or its class's
 export const elementOf = (cls, s) => s?.el || (cls === 'moonseer' ? 'ice' : cls === 'zephyr' ? 'storm' : 'fire');
