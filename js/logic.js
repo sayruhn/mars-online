@@ -51,6 +51,12 @@ export function pointAim(x, z, cx, cz, range, yaw0 = 0) {
   const dx = cx - x, dz = cz - z, d = Math.hypot(dx, dz); if (d < .3) return { x, z, yaw: yaw0, d };
   const k = Math.min(1, range / d); return { x: x + dx * k, z: z + dz * k, yaw: Math.atan2(dx, dz), d: d * k };
 }
+// The monster under the aim: the living one whose edge is nearest the aim point, if that edge is within reach of it.
+export function pickTarget(mobs, x, z, reach = 1.2) {
+  let best = null, bd = reach;
+  for (const m of mobs) { if (m.hp <= 0) continue; const d = Math.hypot(m.x - x, m.z - z) - (m.r || 0); if (d <= bd) { bd = d; best = m; } }
+  return best;
+}
 // How a skill uses the cursor: placed on the ground there, aimed toward it, or cast around the hero.
 // how a skill is aimed: placed on the ground under the cursor (or on the densest crowd), round the hero, or along a direction
 // playing together: a friend within SHARE_R metres of the striker gets SHARE of a kill's experience (the striker keeps all of it)

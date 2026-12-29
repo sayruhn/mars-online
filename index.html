@@ -26,7 +26,7 @@
 </section>
 
 <section id="hud" class="ui">
-  <div id="hero"><i id="heroEmblem" aria-hidden="true"></i><div class="who"><b id="heroName"></b><span id="heroRole"></span></div><b id="heroLv" title="ระดับ">1</b><div class="bar hp"><i id="hpBar"></i><span id="hpT">ชีวิต 100 / 100</span></div><div class="bar mp"><i id="mpBar"></i><span id="mpT">มานา 100 / 100</span></div><div class="bar xp"><i id="xpBar"></i><span id="xpT">EXP 0%</span></div><p id="pts" role="status"></p></div>
+  <div id="hero"><i id="heroEmblem" aria-hidden="true"></i><div class="who"><b id="heroName"></b><span id="heroRole"></span></div><b id="heroLv" title="ระดับ">1</b><div class="bar hp"><i id="hpBar"></i><span id="hpT">ชีวิต 100 / 100</span></div><div class="bar mp"><i id="mpBar"></i><span id="mpT">มานา 100 / 100</span></div><div class="bar xp"><i id="xpBar"></i><span id="xpT">EXP 0%</span></div><div id="buffs" role="status" aria-label="บัฟ"></div><p id="pts" role="status"></p></div>
   <div id="where"><b id="placeName">ป้อมอาร์เซีย</b><span id="placeInfo"></span></div>
   <div id="online" role="status"></div><div id="party" role="status"></div>
   <input id="chat" maxlength="120" placeholder="พิมพ์แล้วกด Enter" autocomplete="off">
@@ -35,7 +35,7 @@
   <div id="tally"><p><span>พลัง</span><b id="might">100</b></p><p><span>ฆ่าแล้ว</span><b id="kills">0</b></p><p><span>ทอง</span><b id="gold">0</b></p></div>
   <div id="feed" role="status"></div>
   <div id="rift"><span id="riftT"></span><div><i id="riftBar"></i></div></div>
-  <div id="boss"><b>ราชาสนิม</b><div><i id="bossBar"></i></div></div><div id="sig" role="status"><b></b><div><i id="sigBar"></i></div></div>
+  <div id="boss"><b>ราชาสนิม</b><small id="bossPct"></small><div><i id="bossBar"></i><span id="bossTicks"></span></div></div><div id="sig" role="status"><b></b><div><i id="sigBar"></i></div></div><div id="target" role="status"><b></b><div><i id="targetBar"></i></div></div>
   <p id="streak"><b id="streakN">0</b><span>ฆ่าต่อเนื่อง</span></p>
   <aside id="bag"></aside>
   <aside id="skills" role="dialog" aria-label="สกิล"><h2>สกิล <small id="skPts"></small></h2><p class="how">เลเวลอัพได้ 1 แต้ม ใส่สกิลไหนก็ได้ ระดับละ +12% สูงสุดระดับ 10</p><ul id="skList"></ul><button id="skClose">ปิด <kbd>K</kbd></button></aside>
